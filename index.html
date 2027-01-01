@@ -344,18 +344,19 @@
   .url-box { display: flex; gap: 6px; }
   .url-box input { flex: 1; }
   .btn-row { display: flex; gap: 8px; margin-top: 6px; }
-  .dz-actions {
-    margin-top: 6px;
+  .dz-file-row {
+    margin: -4px 0 10px;
     display: flex;
     justify-content: center;
   }
   .dz-file-btn {
-    font-size: 0.74rem;
-    padding: 4px 10px;
-    background: #fff;
+    width: 100%;
+    font-size: 0.78rem;
+    padding: 6px 10px;
+    background: #f8fafc;
     color: #1e40af;
     border: 1px solid #93c5fd;
-    border-radius: 5px;
+    border-radius: 6px;
     font-weight: 600;
   }
   .dz-file-btn:hover { background: #eff6ff; }
@@ -755,16 +756,16 @@
       </h2>
 
       <!-- Photo EXIF Drop Zone -->
+      <input type="file" id="photo-input" accept="image/jpeg,image/jpg" style="display:none" onchange="handlePhotoFile(this.files[0])">
+      <input type="file" id="photo-file-input" style="display:none" onchange="handlePhotoFile(this.files[0])">
       <div class="drop-zone" id="drop-zone" onclick="document.getElementById('photo-input').click()">
-        <input type="file" id="photo-input" accept="image/jpeg,image/jpg" style="display:none" onchange="handlePhotoFile(this.files[0])">
-        <input type="file" id="photo-file-input" style="display:none" onchange="handlePhotoFile(this.files[0])">
         <div class="dz-title" id="t-dz-title">写真（JPEG）から位置情報・標高・日時を自動読込</div>
         <div class="dz-sub" id="t-dz-sub">クリックまたはドラッグ＆ドロップ（端末内解析・外部送信なし）</div>
         <div class="dz-sub" id="t-dz-android" style="color:#64748b;">※AndroidでGPSが消える場合は下の「ファイルから選択」をお試しください</div>
-        <div class="dz-actions">
-          <button type="button" class="dz-file-btn" id="t-dz-file-btn" onclick="event.stopPropagation(); document.getElementById('photo-file-input').click()">ファイルから選択（GPS保持用）</button>
-        </div>
         <div id="exif-status" class="status-msg"></div>
+      </div>
+      <div class="dz-file-row">
+        <button type="button" class="dz-file-btn" id="t-dz-file-btn" onclick="document.getElementById('photo-file-input').click()">ファイルから選択（GPS保持用）</button>
       </div>
 
       <!-- Google Maps URL Parser -->
