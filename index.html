@@ -717,7 +717,10 @@
 
     <!-- 1. Add / Edit Entry -->
     <div class="panel" id="form-panel">
-      <h2 id="t-sec1">1. 採集データを追加</h2>
+      <h2>
+        <span id="t-sec1">1. 採集データを追加</span>
+        <button type="button" class="sm" id="t-reset-form-btn" onclick="resetFormInputs()">入力クリア</button>
+      </h2>
 
       <!-- Photo EXIF Drop Zone -->
       <div class="drop-zone" id="drop-zone" onclick="document.getElementById('photo-input').click()">
@@ -1040,6 +1043,7 @@
       saveEditBtn: "変更を保存",
       cancelEditBtn: "キャンセル",
       clearBtn: "全消去",
+      resetFormBtn: "入力クリア",
       sec3: "3. 用紙サイズ・表示・途中印刷設定",
       showLocal: "補助行（日本語・現地語地名）をラベルに含める",
       autoFit: "文字のはみ出しを自動縮小する（Auto-fit）",
@@ -1123,6 +1127,7 @@
       saveEditBtn: "Save Changes",
       cancelEditBtn: "Cancel",
       clearBtn: "Clear All",
+      resetFormBtn: "Clear Form",
       sec3: "3. Paper Size, Layout & Start Skip",
       showLocal: "Include optional local-script line on labels",
       autoFit: "Auto-shrink overflowing text (Auto-fit)",
@@ -1288,6 +1293,7 @@
     document.getElementById("t-collector-label").textContent = t.collectorLabel;
     document.getElementById("t-qty-label").textContent = t.qtyLabel;
     document.getElementById("t-clear-btn").textContent = t.clearBtn;
+    document.getElementById("t-reset-form-btn").textContent = t.resetFormBtn;
     document.getElementById("t-sec3").textContent = t.sec3;
     document.getElementById("t-show-local").textContent = t.showLocal;
     document.getElementById("t-auto-fit").textContent = t.autoFit;
@@ -2013,6 +2019,25 @@
     if (dText) lines.push(dText);
     if (entry.collector) lines.push(entry.collector);
     return lines;
+  }
+
+  function resetFormInputs() {
+    document.getElementById("map-input").value = "";
+    document.getElementById("loc-region").value = "";
+    document.getElementById("loc-detail").value = "";
+    document.getElementById("loc-local").value = "";
+    document.getElementById("lat").value = "";
+    document.getElementById("lng").value = "";
+    document.getElementById("alt").value = "";
+    document.getElementById("date-input").value = "";
+    document.getElementById("date-text").value = "";
+    dateIsCustom = false;
+    document.getElementById("exif-status").textContent = "";
+    document.getElementById("map-status").textContent = "";
+    document.getElementById("geo-status").textContent = "";
+    document.getElementById("form-error").textContent = "";
+    document.getElementById("geo-undo-btn").style.display = "none";
+    lastGeoBackup = null;
   }
 
   function submitEntry() {
