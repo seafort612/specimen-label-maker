@@ -344,22 +344,18 @@
   .url-box { display: flex; gap: 6px; }
   .url-box input { flex: 1; }
   .btn-row { display: flex; gap: 8px; margin-top: 6px; }
-  .dz-file-row {
-    margin: -4px 0 10px;
-    display: flex;
-    justify-content: center;
+  .sr-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+    opacity: 0;
   }
-  .dz-file-btn {
-    width: 100%;
-    font-size: 0.78rem;
-    padding: 6px 10px;
-    background: #f8fafc;
-    color: #1e40af;
-    border: 1px solid #93c5fd;
-    border-radius: 6px;
-    font-weight: 600;
-  }
-  .dz-file-btn:hover { background: #eff6ff; }
   .geo-row {
     display: flex;
     gap: 6px;
@@ -756,17 +752,13 @@
       </h2>
 
       <!-- Photo EXIF Drop Zone -->
-      <input type="file" id="photo-input" accept="image/jpeg,image/jpg" style="display:none" onchange="handlePhotoFile(this.files[0])">
-      <input type="file" id="photo-file-input" style="display:none" onchange="handlePhotoFile(this.files[0])">
-      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('photo-input').click()">
+      <input type="file" id="photo-input" class="sr-file-input" accept="image/jpeg,image/jpg" onclick="this.value=''" onchange="onPhotoInputChange(this)">
+      <label class="drop-zone" id="drop-zone" for="photo-input" style="display:block; margin-bottom:10px;">
         <div class="dz-title" id="t-dz-title">写真（JPEG）から位置情報・標高・日時を自動読込</div>
         <div class="dz-sub" id="t-dz-sub">クリックまたはドラッグ＆ドロップ（端末内解析・外部送信なし）</div>
-        <div class="dz-sub" id="t-dz-android" style="color:#64748b;">※AndroidでGPSが消える場合は下の「ファイルから選択」をお試しください</div>
+        <div class="dz-sub" id="t-dz-android" style="color:#64748b;">※AndroidはOS仕様で位置情報が消える場合があります。その場合は「現在地を取得」やURL抽出をご利用ください</div>
         <div id="exif-status" class="status-msg"></div>
-      </div>
-      <div class="dz-file-row">
-        <button type="button" class="dz-file-btn" id="t-dz-file-btn" onclick="document.getElementById('photo-file-input').click()">ファイルから選択（GPS保持用）</button>
-      </div>
+      </label>
 
       <!-- Google Maps URL Parser -->
       <div class="form-row">
@@ -1064,8 +1056,7 @@
       sec1Edit: (i) => `1. 採集データを編集中（#${i + 1}）`,
       dzTitle: "写真（JPEG）から位置情報・標高・日時を自動読込",
       dzSub: "クリックまたはドラッグ＆ドロップ（端末内解析・外部送信なし）",
-      dzAndroid: "※AndroidでGPSが消える場合は下の「ファイルから選択」をお試しください",
-      dzFileBtn: "ファイルから選択（GPS保持用）",
+      dzAndroid: "※AndroidはOS仕様で位置情報が消える場合があります。その場合は「現在地を取得」やURL抽出をご利用ください",
       mapLabel: "GoogleマップURL / 座標（十進法・度分秒）ペースト",
       extractBtn: "抽出",
       regionLabel: "1. 国・都道府県 / 州（アルファベット優先）",
@@ -1125,8 +1116,8 @@
       exifOk: (s) => `取得成功: ${s}`,
       exifNone: "EXIFにGPS情報・撮影日時が見つかりませんでした。",
       exifZeroWarn: (s) => s
-        ? `${s} を取得（位置情報が0.000のためスキップ：Androidの写真ピッカーで保護された可能性があります。「ファイルから選択」をお試しください）`
-        : "位置情報が0.000のためスキップしました（Androidの写真ピッカーで保護された可能性があります。「ファイルから選択」をお試しください）。",
+        ? `${s} を取得（位置情報が0.000のためスキップ：OSのプライバシー保護によるものです。「現在地を取得」やURL抽出をご利用ください）`
+        : "位置情報が0.000のためスキップしました（OSのプライバシー保護によるものです。「現在地を取得」やURL抽出をご利用ください）。",
       exifErr: "EXIF解析エラー（JPEGファイルかご確認ください）",
       importErr: "JSONファイルの読み込みに失敗しました。",
       importOk: (n) => `${n} 件のデータを読み込みました。`,
@@ -1159,8 +1150,7 @@
       sec1Edit: (i) => `1. Editing Entry (#${i + 1})`,
       dzTitle: "Auto-fill GPS, Elevation & Date from Photo (JPEG)",
       dzSub: "Click or drag & drop (parsed locally, never uploaded)",
-      dzAndroid: "*On Android, try 'Select via Files' below if the photo picker strips GPS metadata",
-      dzFileBtn: "Select via Files (Keep GPS)",
+      dzAndroid: "*On Android, OS privacy rules may strip photo GPS. Use 'Current Location' or URL extraction instead.",
       mapLabel: "Paste Google Maps URL or Coordinates (Decimal / DMS)",
       extractBtn: "Extract",
       regionLabel: "1. Country / State / Pref. (Alphabet primary)",
@@ -1220,8 +1210,8 @@
       exifOk: (s) => `Extracted: ${s}`,
       exifNone: "No GPS or date EXIF metadata found in this photo.",
       exifZeroWarn: (s) => s
-        ? `Extracted ${s} (skipped 0.000 GPS: likely stripped by Android photo picker. Try 'Select via Files').`
-        : "Skipped 0.000 GPS coordinates (likely stripped by Android photo picker. Try 'Select via Files').",
+        ? `Extracted ${s} (skipped 0.000 GPS due to OS privacy protection. Use 'Current Location' or URL extraction).`
+        : "Skipped 0.000 GPS coordinates due to OS privacy protection. Use 'Current Location' or URL extraction.",
       exifErr: "EXIF parse error (please verify it is a JPEG file).",
       importErr: "Failed to import JSON file.",
       importOk: (n) => `Imported ${n} entries.`,
@@ -1341,7 +1331,6 @@
     document.getElementById("t-dz-title").textContent = t.dzTitle;
     document.getElementById("t-dz-sub").textContent = t.dzSub;
     document.getElementById("t-dz-android").textContent = t.dzAndroid;
-    document.getElementById("t-dz-file-btn").textContent = t.dzFileBtn;
     document.getElementById("t-map-label").textContent = t.mapLabel;
     document.getElementById("t-extract-btn").textContent = t.extractBtn;
     document.getElementById("t-region-label").textContent = t.regionLabel;
@@ -1491,6 +1480,12 @@
     if (file) handlePhotoFile(file);
   });
 
+  function onPhotoInputChange(inputEl) {
+    const file = inputEl && inputEl.files && inputEl.files[0];
+    if (inputEl) inputEl.value = "";
+    if (file) handlePhotoFile(file);
+  }
+
   function handlePhotoFile(file) {
     const t = I18N[currentLang];
     const statusEl = document.getElementById("exif-status");
@@ -1534,8 +1529,8 @@
         statusEl.className = "status-msg err";
         statusEl.textContent = t.exifErr;
       }
-      document.getElementById("photo-input").value = "";
-      document.getElementById("photo-file-input").value = "";
+      const pi = document.getElementById("photo-input");
+      if (pi) pi.value = "";
     };
     reader.readAsArrayBuffer(file);
   }
