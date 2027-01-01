@@ -344,11 +344,40 @@
   .url-box { display: flex; gap: 6px; }
   .url-box input { flex: 1; }
   .btn-row { display: flex; gap: 8px; margin-top: 6px; }
+  .dz-actions {
+    margin-top: 6px;
+    display: flex;
+    justify-content: center;
+  }
+  .dz-file-btn {
+    font-size: 0.74rem;
+    padding: 4px 10px;
+    background: #fff;
+    color: #1e40af;
+    border: 1px solid #93c5fd;
+    border-radius: 5px;
+    font-weight: 600;
+  }
+  .dz-file-btn:hover { background: #eff6ff; }
   .geo-row {
     display: flex;
     gap: 6px;
     align-items: center;
+    flex-wrap: wrap;
     margin: -2px 0 8px;
+  }
+  .geo-row button.gps-btn {
+    background: #ecfdf5;
+    color: #065f46;
+    border-color: #6ee7b7;
+    font-weight: 600;
+    font-size: 0.8rem;
+    padding: 6px 10px;
+    white-space: nowrap;
+  }
+  .geo-row button.gps-btn:hover:not(:disabled) {
+    background: #d1fae5;
+    border-color: #34d399;
   }
   .geo-row button.geo-btn {
     flex: 1;
@@ -728,9 +757,13 @@
       <!-- Photo EXIF Drop Zone -->
       <div class="drop-zone" id="drop-zone" onclick="document.getElementById('photo-input').click()">
         <input type="file" id="photo-input" accept="image/jpeg,image/jpg" style="display:none" onchange="handlePhotoFile(this.files[0])">
+        <input type="file" id="photo-file-input" style="display:none" onchange="handlePhotoFile(this.files[0])">
         <div class="dz-title" id="t-dz-title">写真（JPEG）から位置情報・標高・日時を自動読込</div>
         <div class="dz-sub" id="t-dz-sub">クリックまたはドラッグ＆ドロップ（端末内解析・外部送信なし）</div>
-        <div class="dz-sub" id="t-dz-android" style="color:#64748b;">※AndroidでGPSが消える場合は、写真ピッカーではなく「ファイル」から選択してください</div>
+        <div class="dz-sub" id="t-dz-android" style="color:#64748b;">※AndroidでGPSが消える場合は下の「ファイルから選択」をお試しください</div>
+        <div class="dz-actions">
+          <button type="button" class="dz-file-btn" id="t-dz-file-btn" onclick="event.stopPropagation(); document.getElementById('photo-file-input').click()">ファイルから選択（GPS保持用）</button>
+        </div>
         <div id="exif-status" class="status-msg"></div>
       </div>
 
@@ -776,8 +809,9 @@
         </div>
       </div>
 
-      <!-- Reverse Geocoding & GSI Elevation (Reference Auto-fill) -->
+      <!-- Current Location & Reverse Geocoding / GSI Elevation -->
       <div class="geo-row">
+        <button type="button" class="gps-btn" id="gps-now-btn" onclick="fetchCurrentLocation()">現在地を取得</button>
         <button type="button" class="geo-btn" id="geo-fetch-btn" onclick="fetchGeoFromCoords()">座標から地名・標高を取得（参考入力）</button>
         <button type="button" class="sm" id="geo-undo-btn" style="display:none;" onclick="undoGeoFill()">元に戻す</button>
       </div>
@@ -1029,7 +1063,8 @@
       sec1Edit: (i) => `1. 採集データを編集中（#${i + 1}）`,
       dzTitle: "写真（JPEG）から位置情報・標高・日時を自動読込",
       dzSub: "クリックまたはドラッグ＆ドロップ（端末内解析・外部送信なし）",
-      dzAndroid: "※AndroidでGPSが消える場合は、写真ピッカーではなく「ファイル」から選択してください",
+      dzAndroid: "※AndroidでGPSが消える場合は下の「ファイルから選択」をお試しください",
+      dzFileBtn: "ファイルから選択（GPS保持用）",
       mapLabel: "GoogleマップURL / 座標（十進法・度分秒）ペースト",
       extractBtn: "抽出",
       regionLabel: "1. 国・都道府県 / 州（アルファベット優先）",
@@ -1088,6 +1123,9 @@
       exifAnalyzing: "EXIFを解析中...",
       exifOk: (s) => `取得成功: ${s}`,
       exifNone: "EXIFにGPS情報・撮影日時が見つかりませんでした。",
+      exifZeroWarn: (s) => s
+        ? `${s} を取得（位置情報が0.000のためスキップ：Androidの写真ピッカーで保護された可能性があります。「ファイルから選択」をお試しください）`
+        : "位置情報が0.000のためスキップしました（Androidの写真ピッカーで保護された可能性があります。「ファイルから選択」をお試しください）。",
       exifErr: "EXIF解析エラー（JPEGファイルかご確認ください）",
       importErr: "JSONファイルの読み込みに失敗しました。",
       importOk: (n) => `${n} 件のデータを読み込みました。`,
@@ -1100,7 +1138,14 @@
       geoOk: (detail) => `入力欄へ反映しました（${detail}）。必要に応じて自由に修正してください。`,
       geoPartial: (detail) => `一部のみ取得しました（${detail}）。不足分は手動で入力してください。`,
       geoFail: "取得に失敗しました（オフライン、またはAPI応答なし）。手動で入力してください。",
-      geoUndoOk: "自動取得前の入力内容に戻しました。"
+      geoUndoOk: "自動取得前の入力内容に戻しました。",
+      gpsBtn: "現在地を取得",
+      gpsBtnLoading: "測位中...",
+      gpsUnsupported: "このブラウザは現在地取得（Geolocation）に対応していません。",
+      gpsLoading: "GPSで現在地を取得中...",
+      gpsOk: (acc) => `現在地を入力しました（精度 約±${acc}m）。続けて「座標から地名・標高を取得」も押せます。`,
+      gpsDenied: "位置情報の許可が拒否されました。ブラウザの設定をご確認ください。",
+      gpsFail: "現在地の取得に失敗しました（タイムアウトまたは電波状況）。"
     },
     en: {
       title: "Mr. Labeler",
@@ -1113,7 +1158,8 @@
       sec1Edit: (i) => `1. Editing Entry (#${i + 1})`,
       dzTitle: "Auto-fill GPS, Elevation & Date from Photo (JPEG)",
       dzSub: "Click or drag & drop (parsed locally, never uploaded)",
-      dzAndroid: "*On Android, choose via 'Files' if the photo picker strips GPS metadata",
+      dzAndroid: "*On Android, try 'Select via Files' below if the photo picker strips GPS metadata",
+      dzFileBtn: "Select via Files (Keep GPS)",
       mapLabel: "Paste Google Maps URL or Coordinates (Decimal / DMS)",
       extractBtn: "Extract",
       regionLabel: "1. Country / State / Pref. (Alphabet primary)",
@@ -1172,6 +1218,9 @@
       exifAnalyzing: "Parsing EXIF...",
       exifOk: (s) => `Extracted: ${s}`,
       exifNone: "No GPS or date EXIF metadata found in this photo.",
+      exifZeroWarn: (s) => s
+        ? `Extracted ${s} (skipped 0.000 GPS: likely stripped by Android photo picker. Try 'Select via Files').`
+        : "Skipped 0.000 GPS coordinates (likely stripped by Android photo picker. Try 'Select via Files').",
       exifErr: "EXIF parse error (please verify it is a JPEG file).",
       importErr: "Failed to import JSON file.",
       importOk: (n) => `Imported ${n} entries.`,
@@ -1184,7 +1233,14 @@
       geoOk: (detail) => `Filled fields (${detail}). Edit freely before adding.`,
       geoPartial: (detail) => `Partially filled (${detail}). Complete remaining fields manually.`,
       geoFail: "Lookup failed (offline or API unavailable). Please enter manually.",
-      geoUndoOk: "Restored previous field values."
+      geoUndoOk: "Restored previous field values.",
+      gpsBtn: "Current Location",
+      gpsBtnLoading: "Locating...",
+      gpsUnsupported: "Geolocation is not supported by this browser.",
+      gpsLoading: "Getting current GPS location...",
+      gpsOk: (acc) => `Current location filled (±${acc}m). You can now fetch locality & elevation.`,
+      gpsDenied: "Location permission denied. Please check your browser settings.",
+      gpsFail: "Failed to get current location (timeout or signal issue)."
     }
   };
 
@@ -1194,6 +1250,7 @@
   let dateIsCustom = false;
   let defaultCollector = "";
   let geoFetching = false;
+  let gpsFetching = false;
   let lastGeoBackup = null;
 
   function loadPersistedState() {
@@ -1283,6 +1340,7 @@
     document.getElementById("t-dz-title").textContent = t.dzTitle;
     document.getElementById("t-dz-sub").textContent = t.dzSub;
     document.getElementById("t-dz-android").textContent = t.dzAndroid;
+    document.getElementById("t-dz-file-btn").textContent = t.dzFileBtn;
     document.getElementById("t-map-label").textContent = t.mapLabel;
     document.getElementById("t-extract-btn").textContent = t.extractBtn;
     document.getElementById("t-region-label").textContent = t.regionLabel;
@@ -1318,6 +1376,8 @@
     document.getElementById("t-fit-btn").textContent = t.fitBtn;
     const geoBtn = document.getElementById("geo-fetch-btn");
     geoBtn.textContent = geoFetching ? t.geoBtnLoading : t.geoBtn;
+    const gpsBtn = document.getElementById("gps-now-btn");
+    if (gpsBtn) gpsBtn.textContent = gpsFetching ? t.gpsBtnLoading : t.gpsBtn;
     document.getElementById("geo-undo-btn").textContent = t.geoUndoBtn;
     updateFormModeUI();
     saveSettings();
@@ -1442,12 +1502,15 @@
       try {
         const result = parseExifFromBuffer(e.target.result);
         const found = [];
-        if (result.lat !== null && result.lng !== null) {
+        const hasCoords = (result.lat !== null && result.lng !== null);
+        const isZeroCoords = hasCoords && Math.abs(result.lat) < 0.00001 && Math.abs(result.lng) < 0.00001;
+
+        if (hasCoords && !isZeroCoords) {
           document.getElementById("lat").value = result.lat.toFixed(5);
           document.getElementById("lng").value = result.lng.toFixed(5);
           found.push(`${result.lat.toFixed(3)}, ${result.lng.toFixed(3)}`);
         }
-        if (result.alt !== null) {
+        if (result.alt !== null && !(isZeroCoords && Math.abs(result.alt) < 0.01)) {
           document.getElementById("alt").value = Math.round(result.alt);
           found.push(`alt. ${Math.round(result.alt)}m`);
         }
@@ -1456,7 +1519,11 @@
           onDatePickerChange();
           found.push(result.dateISO);
         }
-        if (found.length > 0) {
+
+        if (isZeroCoords) {
+          statusEl.className = "status-msg warn";
+          statusEl.textContent = t.exifZeroWarn(found.join(" / "));
+        } else if (found.length > 0) {
           statusEl.textContent = t.exifOk(found.join(" / "));
         } else {
           statusEl.className = "status-msg err";
@@ -1467,6 +1534,7 @@
         statusEl.textContent = t.exifErr;
       }
       document.getElementById("photo-input").value = "";
+      document.getElementById("photo-file-input").value = "";
     };
     reader.readAsArrayBuffer(file);
   }
@@ -1818,6 +1886,59 @@
     pushEn(enAddr.quarter || enAddr.neighbourhood || enAddr.hamlet);
 
     return { region, detail: parts.join(", ") };
+  }
+
+  function fetchCurrentLocation() {
+    if (gpsFetching) return;
+    const t = I18N[currentLang];
+    const statusEl = document.getElementById("geo-status");
+    const btn = document.getElementById("gps-now-btn");
+
+    if (!navigator.geolocation) {
+      statusEl.className = "status-msg err";
+      statusEl.textContent = t.gpsUnsupported;
+      return;
+    }
+
+    gpsFetching = true;
+    btn.disabled = true;
+    btn.textContent = t.gpsBtnLoading;
+    statusEl.className = "status-msg";
+    statusEl.textContent = t.gpsLoading;
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude, altitude, accuracy } = pos.coords;
+        document.getElementById("lat").value = latitude.toFixed(5);
+        document.getElementById("lng").value = longitude.toFixed(5);
+        if (altitude !== null && altitude !== undefined && isFinite(altitude)) {
+          document.getElementById("alt").value = Math.round(altitude);
+        }
+        // Auto-fill today's date only if date field is empty
+        if (!document.getElementById("date-input").value && !document.getElementById("date-text").value.trim()) {
+          const now = new Date();
+          const yyyy = now.getFullYear();
+          const mm = String(now.getMonth() + 1).padStart(2, "0");
+          const dd = String(now.getDate()).padStart(2, "0");
+          document.getElementById("date-input").value = `${yyyy}-${mm}-${dd}`;
+          onDatePickerChange();
+        }
+        const accM = isFinite(accuracy) ? Math.round(accuracy) : "?";
+        statusEl.className = "status-msg";
+        statusEl.textContent = t.gpsOk(accM);
+        gpsFetching = false;
+        btn.disabled = false;
+        btn.textContent = I18N[currentLang].gpsBtn;
+      },
+      (err) => {
+        statusEl.className = "status-msg err";
+        statusEl.textContent = (err && err.code === 1) ? t.gpsDenied : t.gpsFail;
+        gpsFetching = false;
+        btn.disabled = false;
+        btn.textContent = I18N[currentLang].gpsBtn;
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
   }
 
   async function fetchGeoFromCoords() {
