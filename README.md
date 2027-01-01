@@ -1,4 +1,5 @@
-# ミスターラベラー・Mr.Labeller "Insect Specimen Label Maker / 昆虫標本ラベル作成ツール" (v4.4)
+# ミスターラベラー・Mr.Labeller 
+"Insect Specimen Label Maker / 昆虫標本ラベル作成ツール" (v4.4)
 
 ブラウザだけで完結する、昆虫標本・生物標本向けの採集ラベル作成・自動面付けWebアプリです。
 
