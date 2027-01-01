@@ -831,6 +831,10 @@
         <input type="checkbox" id="strip-macrons" checked onchange="onSettingsChange()">
         <span id="t-strip-macrons">長音記号（ō, ū 等）を通常のアルファベット（o, u 等）に変換</span>
       </label>
+      <label class="inline-check">
+        <input type="checkbox" id="auto-local-cjk" checked onchange="onSettingsChange()">
+        <span id="t-auto-local-cjk">座標取得時に日本・台湾・中国の漢字地名を補助行へ自動入力</span>
+      </label>
 
       <div class="form-grid">
         <div class="form-row">
@@ -1040,6 +1044,7 @@
       showLocal: "補助行（日本語・現地語地名）をラベルに含める",
       autoFit: "文字のはみ出しを自動縮小する（Auto-fit）",
       stripMacrons: "長音記号（ō, ū 等）を通常のアルファベット（o, u 等）に変換",
+      autoLocalCjk: "座標取得時に日本・台湾・中国の漢字地名を補助行へ自動入力",
       paperLabel: "用紙サイズ",
       skipLabel: "開始位置スキップ（空白マス数）",
       dateFmtLabel: "日付形式（全ラベルに連動）",
@@ -1083,8 +1088,8 @@
       geoBtnLoading: "取得中...",
       geoUndoBtn: "元に戻す",
       geoNeedCoords: "先に有効な緯度・経度を入力してください（写真やURLから抽出もできます）。",
-      geoLoadingStep1: "国土地理院の標高と日本語地名を取得中...",
-      geoLoadingStep2: "英語地名を取得中（規約配慮のため約1秒待機）...",
+      geoLoadingStep1: "英語地名・標高を取得中...",
+      geoLoadingStep2: "現地語（漢字）地名を取得中（規約配慮のため約1秒待機）...",
       geoOk: (detail) => `入力欄へ反映しました（${detail}）。必要に応じて自由に修正してください。`,
       geoPartial: (detail) => `一部のみ取得しました（${detail}）。不足分は手動で入力してください。`,
       geoFail: "取得に失敗しました（オフライン、またはAPI応答なし）。手動で入力してください。",
@@ -1122,6 +1127,7 @@
       showLocal: "Include optional local-script line on labels",
       autoFit: "Auto-shrink overflowing text (Auto-fit)",
       stripMacrons: "Convert macrons (ō, ū, etc.) to plain ASCII (o, u, etc.)",
+      autoLocalCjk: "Auto-fill local Kanji/Hanzi line for Japan, Taiwan & China",
       paperLabel: "Paper Size",
       skipLabel: "Start Position Skip (empty cells)",
       dateFmtLabel: "Date Format (updates all)",
@@ -1165,8 +1171,8 @@
       geoBtnLoading: "Fetching...",
       geoUndoBtn: "Undo",
       geoNeedCoords: "Please enter valid Latitude & Longitude first (or extract from photo/URL).",
-      geoLoadingStep1: "Fetching GSI elevation & Japanese locality...",
-      geoLoadingStep2: "Fetching English locality (1s rate-limit pause)...",
+      geoLoadingStep1: "Fetching English locality & elevation...",
+      geoLoadingStep2: "Fetching local Kanji/Hanzi locality (1s rate-limit pause)...",
       geoOk: (detail) => `Filled fields (${detail}). Edit freely before adding.`,
       geoPartial: (detail) => `Partially filled (${detail}). Complete remaining fields manually.`,
       geoFail: "Lookup failed (offline or API unavailable). Please enter manually.",
@@ -1203,6 +1209,7 @@
         if (typeof s.showLocal === "boolean") document.getElementById("show-local").checked = s.showLocal;
         if (typeof s.autoFit === "boolean") document.getElementById("auto-fit").checked = s.autoFit;
         if (typeof s.stripMacrons === "boolean") document.getElementById("strip-macrons").checked = s.stripMacrons;
+        if (typeof s.autoLocalCjk === "boolean") document.getElementById("auto-local-cjk").checked = s.autoLocalCjk;
         if (s.zoom) document.getElementById("zoom-slider").value = s.zoom;
         if (typeof s.defaultCollector === "string") {
           defaultCollector = s.defaultCollector;
@@ -1236,6 +1243,7 @@
         showLocal: document.getElementById("show-local").checked,
         autoFit: document.getElementById("auto-fit").checked,
         stripMacrons: document.getElementById("strip-macrons").checked,
+        autoLocalCjk: document.getElementById("auto-local-cjk").checked,
         zoom: parseInt(document.getElementById("zoom-slider").value, 10) || 90,
         defaultCollector
       };
@@ -1284,6 +1292,7 @@
     document.getElementById("t-show-local").textContent = t.showLocal;
     document.getElementById("t-auto-fit").textContent = t.autoFit;
     document.getElementById("t-strip-macrons").textContent = t.stripMacrons;
+    document.getElementById("t-auto-local-cjk").textContent = t.autoLocalCjk;
     document.getElementById("t-paper-label").textContent = t.paperLabel;
     document.getElementById("t-skip-label").textContent = t.skipLabel;
     document.getElementById("t-date-fmt-label").textContent = t.dateFmtLabel;
@@ -1719,6 +1728,25 @@
     return parts.join("");
   }
 
+  function buildChineseLocalAddress(zhAddr) {
+    if (!zhAddr) return "";
+    const parts = [];
+    const skipCountries = new Set(["中国", "中國", "中华人民共和国", "中華人民共和國", "台湾", "台灣", "臺灣", "中華民國"]);
+    const pushClean = (val) => {
+      if (!val) return;
+      const v = String(val).trim();
+      if (!v || skipCountries.has(v)) return;
+      if (parts.some(p => p === v || p.includes(v))) return;
+      parts.push(v);
+    };
+    pushClean(zhAddr.province || zhAddr.state);
+    pushClean(zhAddr.city);
+    pushClean(zhAddr.county);
+    pushClean(zhAddr.city_district || zhAddr.borough || zhAddr.suburb || zhAddr.town);
+    pushClean(zhAddr.village || zhAddr.quarter || zhAddr.neighbourhood || zhAddr.hamlet);
+    return parts.join("");
+  }
+
   function stripMacrons(str) {
     if (!str) return "";
     // Convert macrons (ō, ū, ā, ī, ē, Ō, Ū, etc.) and circumflexes used in romanization to plain ASCII
@@ -1815,41 +1843,55 @@
 
     const inJapanBounds = (lat >= 20 && lat <= 46 && lng >= 122 && lng <= 154);
     const gsiUrl = `https://cyberjapandata2.gsi.go.jp/general/dem/scripts/getelevation.php?lon=${encodeURIComponent(lng)}&lat=${encodeURIComponent(lat)}&outtype=JSON`;
-    const nomJaUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1&accept-language=ja`;
-    const nomEnUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1&accept-language=en`;
+    const nomBase = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1`;
+    const nomEnUrl = `${nomBase}&accept-language=en`;
 
     let gsiAlt = null;
-    let jaData = null;
     let enData = null;
+    let localData = null;
 
     try {
       const step1Tasks = [
-        fetchJsonWithTimeout(nomJaUrl).catch(() => null),
+        fetchJsonWithTimeout(nomEnUrl).catch(() => null),
         inJapanBounds ? fetchJsonWithTimeout(gsiUrl).catch(() => null) : Promise.resolve(null)
       ];
-      const [jaRes, gsiRes] = await Promise.all(step1Tasks);
-      jaData = jaRes;
+      const [enRes, gsiRes] = await Promise.all(step1Tasks);
+      enData = enRes;
       if (gsiRes && gsiRes.elevation !== undefined && gsiRes.elevation !== "-----") {
         const parsedElev = parseFloat(gsiRes.elevation);
         if (isFinite(parsedElev)) gsiAlt = Math.round(parsedElev);
       }
 
-      // Respect Nominatim 1 req/sec policy before requesting English locality
-      statusEl.textContent = t.geoLoadingStep2;
-      await sleepMs(1100);
-      enData = await fetchJsonWithTimeout(nomEnUrl).catch(() => null);
-
-      const jaAddr = jaData && jaData.address ? jaData.address : null;
       const enAddr = enData && enData.address ? enData.address : null;
-      const cc = String((enAddr && enAddr.country_code) || (jaAddr && jaAddr.country_code) || "").toLowerCase();
+      const cc = String((enAddr && enAddr.country_code) || "").toLowerCase();
       const isJapan = cc === "jp";
-      const prefHit = isJapan ? findJpPrefecture(jaAddr, enAddr) : null;
+      const isTaiwan = cc === "tw";
+      const isChina = cc === "cn";
+      const wantLocalCjk = document.getElementById("auto-local-cjk") && document.getElementById("auto-local-cjk").checked;
+
+      // Fetch local Kanji/Hanzi address only for Japan, Taiwan, China (excluding Korea)
+      let localLang = null;
+      if (wantLocalCjk) {
+        if (isJapan) localLang = "ja";
+        else if (isTaiwan) localLang = "zh-TW";
+        else if (isChina) localLang = "zh-CN";
+      }
+
+      if (localLang) {
+        // Respect Nominatim 1 req/sec policy before requesting local-script locality
+        statusEl.textContent = t.geoLoadingStep2;
+        await sleepMs(1100);
+        localData = await fetchJsonWithTimeout(`${nomBase}&accept-language=${localLang}`).catch(() => null);
+      }
+
+      const localAddr = localData && localData.address ? localData.address : null;
+      const prefHit = isJapan ? findJpPrefecture(localAddr, enAddr) : null;
 
       const summary = [];
       let gotPlace = false;
 
-      if (enAddr || jaAddr) {
-        const enBuilt = buildEnglishLocality(enAddr || jaAddr, prefHit, isJapan);
+      if (enAddr || localAddr) {
+        const enBuilt = buildEnglishLocality(enAddr || localAddr, prefHit, isJapan);
         const doStrip = document.getElementById("strip-macrons").checked;
         if (enBuilt.region) {
           document.getElementById("loc-region").value = doStrip ? stripMacrons(enBuilt.region) : enBuilt.region;
@@ -1859,14 +1901,25 @@
           document.getElementById("loc-detail").value = doStrip ? stripMacrons(enBuilt.detail) : enBuilt.detail;
           gotPlace = true;
         }
-        if (isJapan && jaAddr) {
-          const jaStr = buildJapaneseLocalAddress(jaAddr, prefHit);
-          if (jaStr) {
-            document.getElementById("loc-local").value = jaStr;
+        let localLabelTag = "";
+        if (localAddr && wantLocalCjk) {
+          let localStr = "";
+          if (isJapan) {
+            localStr = buildJapaneseLocalAddress(localAddr, prefHit);
+            if (localStr) localLabelTag = "日/英";
+          } else if (isTaiwan) {
+            localStr = buildChineseLocalAddress(localAddr);
+            if (localStr) localLabelTag = "繁体字/英";
+          } else if (isChina) {
+            localStr = buildChineseLocalAddress(localAddr);
+            if (localStr) localLabelTag = "簡体字/英";
+          }
+          if (localStr) {
+            document.getElementById("loc-local").value = localStr;
             gotPlace = true;
           }
         }
-        if (gotPlace) summary.push(isJapan ? "OSM地名(日/英)" : "OSM");
+        if (gotPlace) summary.push(localLabelTag ? `OSM地名(${localLabelTag})` : "OSM");
       }
 
       if (gsiAlt !== null) {
