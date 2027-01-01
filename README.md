@@ -7,7 +7,7 @@
 - `guide.html`：使い方ガイド
 - `privacy.html`：プライバシーポリシー
 
-##　公開URL
+## 公開URL
 - https://seafort612.github.io/specimen-label-maker/
 
 ## 注意事項
