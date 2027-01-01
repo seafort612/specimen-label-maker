@@ -1,0 +1,2417 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Insect Specimen Label Maker / 昆虫標本ラベル作成ツール</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPMincho:wght@400;700&family=Tinos:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style id="dynamic-page-style">
+  @page { size: 210mm 297mm; margin: 0; }
+</style>
+<style>
+  :root {
+    --bg: #f3f5f8;
+    --panel: #ffffff;
+    --border: #d1d5db;
+    --primary: #1f4e5f;
+    --primary-hover: #163a47;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --danger: #b91c1c;
+    --ok: #0f766e;
+    --edit-bg: #fffbeb;
+    --edit-border: #f59e0b;
+    --lbl-font: "Tinos", "BIZ UDPMincho", "Times New Roman", "Yu Mincho", "Hiragino Mincho ProN", "MS PMincho", serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    flex: 0 0 auto;
+    background: var(--primary);
+    color: #fff;
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    z-index: 10;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 600;
+  }
+  header .sub {
+    font-size: 0.76rem;
+    opacity: 0.88;
+  }
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .lang-switch {
+    display: inline-flex;
+    background: rgba(255,255,255,0.16);
+    border-radius: 6px;
+    padding: 2px;
+  }
+  .lang-switch button {
+    border: none;
+    background: transparent;
+    color: #e5e7eb;
+    padding: 4px 10px;
+    font-size: 0.8rem;
+    border-radius: 4px;
+  }
+  .lang-switch button.active {
+    background: #fff;
+    color: var(--primary);
+    font-weight: 600;
+  }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    padding: 6px 11px;
+    border-radius: 6px;
+    font-size: 0.83rem;
+    font-weight: 500;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover { background: #f3f4f6; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  button.primary:hover { background: var(--primary-hover); }
+  button.save-edit {
+    background: #d97706;
+    color: #fff;
+    border-color: #d97706;
+  }
+  button.save-edit:hover { background: #b45309; }
+  button.print-btn {
+    background: var(--ok);
+    color: #fff;
+    border-color: var(--ok);
+    font-weight: 600;
+  }
+  button.print-btn:hover { background: #115e59; }
+  button.sm {
+    padding: 3px 7px;
+    font-size: 0.75rem;
+    border-radius: 4px;
+  }
+  button.danger {
+    color: var(--danger);
+    border-color: #fecaca;
+    background: #fef2f2;
+  }
+  button.danger:hover { background: #fee2e2; }
+
+  footer.site-footer {
+    flex: 0 0 auto;
+    background: #fff;
+    border-top: 1px solid var(--border);
+    padding: 8px 20px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  footer.site-footer a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  footer.site-footer a:hover { text-decoration: underline; }
+  @media print {
+    footer.site-footer { display: none !important; }
+  }
+
+  /* Split-pane desktop layout: independent scrolling for left controls and right preview */
+  .container {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 465px 1fr;
+    gap: 14px;
+    padding: 12px 16px;
+    width: 100%;
+    max-width: 1760px;
+    margin: 0 auto;
+    overflow: hidden;
+    align-items: stretch;
+  }
+  .left-col {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 6px;
+    scrollbar-gutter: stable;
+  }
+
+  /* Responsive fallback for narrow screens / tablets / mobile */
+  @media (max-width: 1020px) {
+    html, body {
+      height: auto;
+      overflow: auto;
+    }
+    body {
+      display: block;
+    }
+    .container {
+      display: grid;
+      grid-template-columns: 1fr;
+      height: auto;
+      overflow: visible;
+    }
+    .left-col {
+      height: auto;
+      overflow: visible;
+      padding-right: 0;
+    }
+    .preview-wrap {
+      height: auto !important;
+      overflow: visible !important;
+    }
+    .preview-viewport {
+      overflow: auto !important;
+      max-height: 75vh;
+    }
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .panel:last-child {
+    margin-bottom: 4px;
+  }
+  .panel.editing {
+    background: var(--edit-bg);
+    border-color: var(--edit-border);
+    box-shadow: 0 0 0 2px rgba(245,158,11,0.15);
+  }
+  .panel h2 {
+    margin: 0 0 10px;
+    font-size: 0.94rem;
+    border-bottom: 1px solid #e5e7eb;
+    padding-bottom: 6px;
+    color: var(--primary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .panel.editing h2 { color: #b45309; border-bottom-color: #fde68a; }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .form-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .form-row { margin-bottom: 8px; }
+  .form-row.full { grid-column: 1 / -1; }
+  label {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-bottom: 2px;
+    font-weight: 600;
+  }
+  .inline-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    color: var(--text);
+    font-weight: 500;
+    cursor: pointer;
+    margin: 4px 0 8px;
+  }
+  .inline-check input { width: auto; margin: 0; }
+  input[type="text"],
+  input[type="number"],
+  input[type="date"],
+  select {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 0.84rem;
+    font-family: inherit;
+    background: #fff;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(31,78,95,0.12);
+  }
+
+  .drop-zone {
+    border: 2px dashed #93c5fd;
+    background: #eff6ff;
+    border-radius: 7px;
+    padding: 10px;
+    text-align: center;
+    cursor: pointer;
+    margin-bottom: 10px;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .drop-zone:hover, .drop-zone.dragover {
+    background: #dbeafe;
+    border-color: #2563eb;
+  }
+  .drop-zone .dz-title {
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: #1e40af;
+  }
+  .drop-zone .dz-sub {
+    font-size: 0.71rem;
+    color: #4b5563;
+    margin-top: 2px;
+  }
+  .status-msg {
+    font-size: 0.74rem;
+    margin-top: 4px;
+    font-weight: 600;
+    color: var(--ok);
+  }
+  .status-msg.warn { color: #b45309; }
+  .status-msg.err { color: var(--danger); }
+
+  .url-box { display: flex; gap: 6px; }
+  .url-box input { flex: 1; }
+  .btn-row { display: flex; gap: 8px; margin-top: 6px; }
+  .geo-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: -2px 0 8px;
+  }
+  .geo-row button.geo-btn {
+    flex: 1;
+    background: #f0f9ff;
+    color: #0c4a6e;
+    border-color: #7dd3fc;
+    font-weight: 600;
+    font-size: 0.8rem;
+    padding: 6px 10px;
+  }
+  .geo-row button.geo-btn:hover:not(:disabled) {
+    background: #e0f2fe;
+    border-color: #38bdf8;
+  }
+  .geo-status-wrap {
+    margin: -4px 0 8px;
+    min-height: 0;
+  }
+  .btn-row button { flex: 1; padding: 8px; }
+
+  .queue-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+  .queue-empty {
+    font-size: 0.82rem;
+    color: var(--muted);
+    text-align: center;
+    padding: 18px 8px;
+    background: #f9fafb;
+    border-radius: 6px;
+    border: 1px dashed var(--border);
+  }
+  .queue-item {
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 8px 10px;
+    background: #fafafa;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .queue-item.is-editing {
+    border-color: var(--edit-border);
+    background: var(--edit-bg);
+  }
+  .queue-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .queue-item .meta {
+    font-size: 0.78rem;
+    font-family: var(--lbl-font);
+    line-height: 1.25;
+    flex: 1;
+    word-break: break-word;
+  }
+  .queue-qty {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .queue-qty input[type="number"] {
+    width: 58px;
+    padding: 3px 5px;
+    text-align: center;
+  }
+  .queue-actions {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    border-top: 1px solid #eceff3;
+    padding-top: 5px;
+  }
+
+  /* Right preview pane: pinned toolbar + independent scrollable paper viewport */
+  .preview-wrap {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    background: #e5e7eb;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid #d1d5db;
+    overflow: hidden;
+  }
+  .preview-header {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .preview-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+  .sheet-info {
+    font-size: 0.8rem;
+    color: #374151;
+    background: #fff;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+  .zoom-ctrl {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #fff;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    font-size: 0.78rem;
+  }
+  .zoom-ctrl input[type="range"] { width: 88px; }
+  .zoom-ctrl button {
+    padding: 2px 7px;
+    font-size: 0.72rem;
+    border-radius: 999px;
+  }
+  .overflow-banner {
+    display: none;
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 0.79rem;
+    font-weight: 600;
+    max-width: 780px;
+    text-align: center;
+  }
+  .overflow-banner.show { display: block; }
+  .print-tip {
+    font-size: 0.73rem;
+    color: #4b5563;
+    text-align: center;
+  }
+
+  .preview-viewport {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow: auto;
+    display: flex;
+    justify-content: safe center;
+    align-items: flex-start;
+    padding: 10px 10px 24px;
+    background: rgba(255,255,255,0.28);
+    border-radius: 6px;
+  }
+  .zoom-stage {
+    position: relative;
+    flex: 0 0 auto;
+  }
+  .pages-scaler {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: top left;
+  }
+  #pages-container {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .sheet-page {
+    width: var(--paper-w, 210mm);
+    height: var(--paper-h, 297mm);
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.16);
+    padding: var(--page-pad-y, 6mm) var(--page-pad-x, 6mm);
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 8), var(--lbl-w, 22mm));
+    grid-auto-rows: var(--lbl-h, 11.5mm);
+    gap: var(--lbl-gap, 1.2mm);
+    align-content: start;
+    justify-content: center;
+    box-sizing: border-box;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+  }
+  .sheet-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  /* Label cell with 4x internal coordinate scale to bypass browser min-font-size limits */
+  .label-cell {
+    position: relative;
+    width: var(--lbl-w, 22mm);
+    height: var(--lbl-h, 11.5mm);
+    border: var(--lbl-border, 0.25mm solid #000);
+    overflow: hidden;
+    background: #fff;
+    color: #000;
+  }
+  .label-cell.corner-marks {
+    border: none;
+    background:
+      linear-gradient(to right, #000 0.8mm, transparent 0.8mm) 0 0,
+      linear-gradient(to bottom, #000 0.8mm, transparent 0.8mm) 0 0,
+      linear-gradient(to left, #000 0.8mm, transparent 0.8mm) 100% 0,
+      linear-gradient(to bottom, #000 0.8mm, transparent 0.8mm) 100% 0,
+      linear-gradient(to right, #000 0.8mm, transparent 0.8mm) 0 100%,
+      linear-gradient(to top, #000 0.8mm, transparent 0.8mm) 0 100%,
+      linear-gradient(to left, #000 0.8mm, transparent 0.8mm) 100% 100%,
+      linear-gradient(to top, #000 0.8mm, transparent 0.8mm) 100% 100%;
+    background-repeat: no-repeat;
+    background-size: 0.8mm 0.18mm, 0.18mm 0.8mm, 0.8mm 0.18mm, 0.18mm 0.8mm,
+                     0.8mm 0.18mm, 0.18mm 0.8mm, 0.8mm 0.18mm, 0.18mm 0.8mm;
+  }
+  .label-cell.is-skip {
+    border: 0.25mm dashed #cbd5e1 !important;
+    background: #f8fafc !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    font-size: 7pt;
+    font-family: sans-serif;
+  }
+  .label-cell.is-tight {
+    outline: 0.45mm solid #ef4444;
+    outline-offset: -0.25mm;
+    background: #fff5f5;
+  }
+
+  /* 4x magnified inner box scaled down by 0.25 */
+  .label-hi {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(var(--lbl-w, 22mm) * 4);
+    height: calc(var(--lbl-h, 11.5mm) * 4);
+    padding: 2mm 3mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    transform: translate(-50%, -50%) scale(0.25);
+    transform-origin: center center;
+    font-family: var(--lbl-font);
+    font-size: calc(var(--font-sz, 4.0pt) * 4);
+    line-height: 1.18;
+    color: #000;
+  }
+  .label-hi .ln-wrap {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .label-hi .ln {
+    display: inline-block;
+    white-space: nowrap;
+    transform-origin: center center;
+  }
+
+  /* Critical print reset: remove fixed viewport heights and overflow clipping */
+  @media print {
+    html, body {
+      height: auto !important;
+      overflow: visible !important;
+      background: #fff !important;
+      display: block !important;
+    }
+    header, .no-print, .preview-header { display: none !important; }
+    .container {
+      display: block !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      height: auto !important;
+      max-width: none !important;
+      overflow: visible !important;
+    }
+    .preview-wrap {
+      display: block !important;
+      height: auto !important;
+      background: #fff !important;
+      border: none !important;
+      padding: 0 !important;
+      overflow: visible !important;
+    }
+    .preview-viewport {
+      display: block !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+      padding: 0 !important;
+      background: #fff !important;
+    }
+    .zoom-stage {
+      position: static !important;
+      width: auto !important;
+      height: auto !important;
+    }
+    .pages-scaler {
+      position: static !important;
+      transform: none !important;
+      width: auto !important;
+      height: auto !important;
+    }
+    #pages-container {
+      display: block !important;
+      gap: 0 !important;
+    }
+    .sheet-page {
+      box-shadow: none !important;
+      margin: 0 !important;
+      height: calc(var(--paper-h, 297mm) - 0.5mm);
+    }
+    .label-cell.is-skip {
+      border-color: transparent !important;
+      background: transparent !important;
+      color: transparent !important;
+    }
+    .label-cell.is-tight {
+      outline: none !important;
+      background: #fff !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="no-print">
+  <div>
+    <h1 id="t-title">昆虫標本ラベル作成ツール</h1>
+    <div class="sub" id="t-sub">写真やURLから座標を読み取り、標本ラベルを自動レイアウトして印刷できます</div>
+  </div>
+  <div class="header-actions">
+    <div class="lang-switch">
+      <button id="lang-ja" class="active" onclick="setLang('ja')">日本語</button>
+      <button id="lang-en" onclick="setLang('en')">English</button>
+    </div>
+    <button id="t-sample-btn" onclick="loadSampleData()">サンプル読込</button>
+    <button id="t-export-btn" onclick="exportJson()">保存(JSON)</button>
+    <button id="t-import-btn" onclick="document.getElementById('json-input').click()">読込(JSON)</button>
+    <input type="file" id="json-input" accept="application/json,.json" style="display:none" onchange="importJson(this.files[0])">
+    <button class="print-btn" id="t-print-btn" onclick="window.print()">印刷 / PDF保存</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Left: Independently scrollable controls -->
+  <div class="left-col no-print">
+
+    <!-- 1. Add / Edit Entry -->
+    <div class="panel" id="form-panel">
+      <h2 id="t-sec1">1. 採集データを追加</h2>
+
+      <!-- Photo EXIF Drop Zone -->
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('photo-input').click()">
+        <input type="file" id="photo-input" accept="image/jpeg,image/jpg" style="display:none" onchange="handlePhotoFile(this.files[0])">
+        <div class="dz-title" id="t-dz-title">写真（JPEG）から位置情報・標高・日時を自動読込</div>
+        <div class="dz-sub" id="t-dz-sub">クリックまたはドラッグ＆ドロップ（端末内解析・外部送信なし）</div>
+        <div class="dz-sub" id="t-dz-android" style="color:#64748b;">※AndroidでGPSが消える場合は、写真ピッカーではなく「ファイル」から選択してください</div>
+        <div id="exif-status" class="status-msg"></div>
+      </div>
+
+      <!-- Google Maps URL Parser -->
+      <div class="form-row">
+        <label id="t-map-label">GoogleマップURL / 座標（十進法・度分秒）ペースト</label>
+        <div class="url-box">
+          <input type="text" id="map-input" placeholder="Google Maps URL  /  35.875, 138.492  /  19°12'58&quot;N 98°55'31&quot;E">
+          <button type="button" id="t-extract-btn" onclick="parseMapInput()">抽出</button>
+        </div>
+        <div id="map-status" class="status-msg"></div>
+      </div>
+
+      <!-- Alphabet-first locality fields -->
+      <div class="form-grid">
+        <div class="form-row full">
+          <label id="t-region-label">1. 国・都道府県 / 州（アルファベット優先）</label>
+          <input type="text" id="loc-region" placeholder="e.g., [JAPAN: Yamanashi Pref.] / [THAI: Chiang Mai Prov.]">
+        </div>
+        <div class="form-row full">
+          <label id="t-detail-label">2. 詳細地名（市区町村・産地名）</label>
+          <input type="text" id="loc-detail" placeholder="e.g., Hokuto-shi, Sudama-cho, Hishi">
+        </div>
+        <div class="form-row full">
+          <label id="t-local-label">補助行：現地語・日本語地名（任意）</label>
+          <input type="text" id="loc-local" placeholder="e.g., 山梨県北杜市須玉町比志">
+        </div>
+      </div>
+
+      <!-- Coordinates & Altitude -->
+      <div class="form-grid-3">
+        <div class="form-row">
+          <label id="t-lat-label">緯度 (Lat)</label>
+          <input type="text" id="lat" placeholder="35.875">
+        </div>
+        <div class="form-row">
+          <label id="t-lng-label">経度 (Lng)</label>
+          <input type="text" id="lng" placeholder="138.492">
+        </div>
+        <div class="form-row">
+          <label id="t-alt-label">標高 (m)</label>
+          <input type="text" id="alt" placeholder="1250">
+        </div>
+      </div>
+
+      <!-- Reverse Geocoding & GSI Elevation (Reference Auto-fill) -->
+      <div class="geo-row">
+        <button type="button" class="geo-btn" id="geo-fetch-btn" onclick="fetchGeoFromCoords()">座標から地名・標高を取得（参考入力）</button>
+        <button type="button" class="sm" id="geo-undo-btn" style="display:none;" onclick="undoGeoFill()">元に戻す</button>
+      </div>
+      <div class="geo-status-wrap">
+        <div id="geo-status" class="status-msg"></div>
+      </div>
+
+      <!-- Date, Collector, Qty -->
+      <div class="form-grid">
+        <div class="form-row">
+          <label id="t-date-pick-label">採集日（カレンダー）</label>
+          <input type="date" id="date-input" onchange="onDatePickerChange()">
+        </div>
+        <div class="form-row">
+          <label id="t-date-text-label">ラベル日付表記（手修正可）</label>
+          <input type="text" id="date-text" placeholder="19, ix, 2020" oninput="onDateTextManualInput()">
+        </div>
+        <div class="form-row">
+          <label id="t-collector-label">採集者（自動記憶）</label>
+          <input type="text" id="collector" placeholder="e.g., T. Yamada leg." onchange="saveDefaultCollector()">
+        </div>
+        <div class="form-row">
+          <label id="t-qty-label">印刷枚数</label>
+          <input type="number" id="qty" value="12" min="1" max="1000">
+        </div>
+      </div>
+
+      <div id="form-error" class="status-msg err"></div>
+      <div class="btn-row">
+        <button class="primary" id="submit-btn" onclick="submitEntry()">＋ 印刷リストに追加</button>
+        <button id="cancel-edit-btn" style="display:none; flex:0.45;" onclick="cancelEdit()">キャンセル</button>
+      </div>
+    </div>
+
+    <!-- 2. Queue -->
+    <div class="panel">
+      <h2>
+        <span id="t-sec2">2. 印刷リスト（0 枚）</span>
+        <button class="sm danger" id="t-clear-btn" onclick="clearAll()">全消去</button>
+      </h2>
+      <div id="queue-list" class="queue-list"></div>
+    </div>
+
+    <!-- 3. Paper & Layout Settings -->
+    <div class="panel">
+      <h2 id="t-sec3">3. 用紙サイズ・表示・途中印刷設定</h2>
+
+      <label class="inline-check">
+        <input type="checkbox" id="show-local" checked onchange="onSettingsChange()">
+        <span id="t-show-local">補助行（日本語・現地語地名）をラベルに含める</span>
+      </label>
+      <label class="inline-check">
+        <input type="checkbox" id="auto-fit" checked onchange="onSettingsChange()">
+        <span id="t-auto-fit">文字のはみ出しを自動縮小する（Auto-fit）</span>
+      </label>
+      <label class="inline-check">
+        <input type="checkbox" id="strip-macrons" checked onchange="onSettingsChange()">
+        <span id="t-strip-macrons">長音記号（ō, ū 等）を通常のアルファベット（o, u 等）に変換</span>
+      </label>
+
+      <div class="form-grid">
+        <div class="form-row">
+          <label id="t-paper-label">用紙サイズ</label>
+          <select id="paper-size" onchange="onPaperChange()">
+            <option value="a4" selected>A4 (210 × 297 mm)</option>
+            <option value="letter">US Letter (215.9 × 279.4 mm)</option>
+            <option value="postcard">ハガキ / Postcard (100 × 148 mm)</option>
+            <option value="a5">A5 (148 × 210 mm)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label id="t-skip-label">開始位置スキップ（空白マス数）</label>
+          <input type="number" id="skip-cells" value="0" min="0" max="500" onchange="onSettingsChange()">
+        </div>
+        <div class="form-row">
+          <label id="t-date-fmt-label">日付形式（全ラベルに連動）</label>
+          <select id="date-fmt" onchange="onDateFormatChange()">
+            <option value="roman_comma" selected>19, ix, 2020</option>
+            <option value="roman_dot">19.ix.2020</option>
+            <option value="roman_space">19 ix 2020</option>
+            <option value="iso">2020-09-19</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label id="t-coord-fmt-label">座標形式</label>
+          <select id="coord-fmt" onchange="onSettingsChange()">
+            <option value="dec3" selected>Decimal 3 (~100m)</option>
+            <option value="dec4">Decimal 4 (~10m)</option>
+            <option value="dms">DMS (度分秒)</option>
+            <option value="none">None (非表示)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label id="t-alt-fmt-label">標高形式</label>
+          <select id="alt-fmt" onchange="onSettingsChange()">
+            <option value="inline" selected>Inline (alt. 1250m)</option>
+            <option value="newline">New line (alt. 1250m)</option>
+            <option value="none">None (非表示)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label id="t-border-label">枠線・ガイド</label>
+          <select id="border-opt" onchange="onSettingsChange()">
+            <option value="0.25mm solid #000" selected>Black thin (0.25mm)</option>
+            <option value="0.2mm solid #888">Gray thin</option>
+            <option value="0.2mm dashed #999">Dashed</option>
+            <option value="corners">Corner marks (四隅トンボ)</option>
+            <option value="none">None (枠線なし)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label id="t-w-label">ラベル幅 (mm)</label>
+          <input type="number" id="lbl-w" value="22" step="0.5" min="12" max="55" onchange="onSettingsChange()">
+        </div>
+        <div class="form-row">
+          <label id="t-h-label">ラベル高さ (mm)</label>
+          <input type="number" id="lbl-h" value="11.5" step="0.5" min="6" max="30" onchange="onSettingsChange()">
+        </div>
+        <div class="form-row">
+          <label id="t-font-label">基準フォント (pt)</label>
+          <input type="number" id="font-sz" value="4.0" step="0.1" min="2.8" max="7.5" onchange="onSettingsChange()">
+        </div>
+        <div class="form-row">
+          <label id="t-gap-label">ラベル間隔 (mm)</label>
+          <input type="number" id="lbl-gap" value="1.2" step="0.2" min="0" max="5" onchange="onSettingsChange()">
+        </div>
+        <div class="form-row">
+          <label id="t-pad-label">用紙余白 (mm)</label>
+          <input type="number" id="page-pad" value="6" step="0.5" min="2" max="20" onchange="onSettingsChange()">
+        </div>
+        <div class="form-row">
+          <label id="t-font-family-label">ラベル書体</label>
+          <select id="font-preset" onchange="onFontPresetChange()">
+            <option value="tinos_biz" selected>Tinos + BIZ UDPMincho</option>
+            <option value="system">System Serif (Times / 游明朝)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right: Fixed header + independently scrollable sheet preview -->
+  <div class="preview-wrap" id="preview-wrap">
+    <div class="preview-header no-print">
+      <div class="preview-toolbar">
+        <div class="sheet-info" id="sheet-info"></div>
+        <div class="zoom-ctrl">
+          <span id="t-zoom-label">表示倍率</span>
+          <input type="range" id="zoom-slider" min="40" max="200" value="90" step="5" oninput="applyZoom()">
+          <span id="zoom-val">90%</span>
+          <button type="button" id="t-fit-btn" onclick="fitPreviewZoom()">画面に合わせる</button>
+        </div>
+      </div>
+      <div class="overflow-banner" id="overflow-banner"></div>
+      <div class="print-tip" id="t-print-tip"></div>
+    </div>
+    <div class="preview-viewport" id="preview-viewport">
+      <div class="zoom-stage" id="zoom-stage">
+        <div class="pages-scaler" id="pages-scaler">
+          <div id="pages-container"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Keep same localStorage keys as v4 so existing data & settings are seamlessly preserved
+  const STORAGE_KEY_ENTRIES = "specimen_labels_v4_entries";
+  const STORAGE_KEY_SETTINGS = "specimen_labels_v4_settings";
+  const ROMAN_MONTHS = ["", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii"];
+  const PAPERS = {
+    a4:       { name: "A4 (210×297mm)",            w: 210,   h: 297,   defaultPad: 6 },
+    letter:   { name: "US Letter (215.9×279.4mm)", w: 215.9, h: 279.4, defaultPad: 6 },
+    postcard: { name: "Postcard (100×148mm)",      w: 100,   h: 148,   defaultPad: 5 },
+    a5:       { name: "A5 (148×210mm)",            w: 148,   h: 210,   defaultPad: 5 }
+  };
+
+  const FONT_PRESETS = {
+    tinos_biz: '"Tinos", "BIZ UDPMincho", "Times New Roman", "Yu Mincho", "Hiragino Mincho ProN", "MS PMincho", serif',
+    system: '"Times New Roman", "Yu Mincho", "Hiragino Mincho ProN", "MS PMincho", serif'
+  };
+
+  // 47 Japanese prefectures mapping for clean entomological label formatting
+  const JP_PREFECTURES = [
+    ["北海道", "Hokkaido", "[JAPAN: Hokkaido]"],
+    ["青森県", "Aomori", "[JAPAN: Aomori Pref.]"],
+    ["岩手県", "Iwate", "[JAPAN: Iwate Pref.]"],
+    ["宮城県", "Miyagi", "[JAPAN: Miyagi Pref.]"],
+    ["秋田県", "Akita", "[JAPAN: Akita Pref.]"],
+    ["山形県", "Yamagata", "[JAPAN: Yamagata Pref.]"],
+    ["福島県", "Fukushima", "[JAPAN: Fukushima Pref.]"],
+    ["茨城県", "Ibaraki", "[JAPAN: Ibaraki Pref.]"],
+    ["栃木県", "Tochigi", "[JAPAN: Tochigi Pref.]"],
+    ["群馬県", "Gunma", "[JAPAN: Gunma Pref.]"],
+    ["埼玉県", "Saitama", "[JAPAN: Saitama Pref.]"],
+    ["千葉県", "Chiba", "[JAPAN: Chiba Pref.]"],
+    ["東京都", "Tokyo", "[JAPAN: Tokyo Met.]"],
+    ["神奈川県", "Kanagawa", "[JAPAN: Kanagawa Pref.]"],
+    ["新潟県", "Niigata", "[JAPAN: Niigata Pref.]"],
+    ["富山県", "Toyama", "[JAPAN: Toyama Pref.]"],
+    ["石川県", "Ishikawa", "[JAPAN: Ishikawa Pref.]"],
+    ["福井県", "Fukui", "[JAPAN: Fukui Pref.]"],
+    ["山梨県", "Yamanashi", "[JAPAN: Yamanashi Pref.]"],
+    ["長野県", "Nagano", "[JAPAN: Nagano Pref.]"],
+    ["岐阜県", "Gifu", "[JAPAN: Gifu Pref.]"],
+    ["静岡県", "Shizuoka", "[JAPAN: Shizuoka Pref.]"],
+    ["愛知県", "Aichi", "[JAPAN: Aichi Pref.]"],
+    ["三重県", "Mie", "[JAPAN: Mie Pref.]"],
+    ["滋賀県", "Shiga", "[JAPAN: Shiga Pref.]"],
+    ["京都府", "Kyoto", "[JAPAN: Kyoto Pref.]"],
+    ["大阪府", "Osaka", "[JAPAN: Osaka Pref.]"],
+    ["兵庫県", "Hyogo", "[JAPAN: Hyogo Pref.]"],
+    ["奈良県", "Nara", "[JAPAN: Nara Pref.]"],
+    ["和歌山県", "Wakayama", "[JAPAN: Wakayama Pref.]"],
+    ["鳥取県", "Tottori", "[JAPAN: Tottori Pref.]"],
+    ["島根県", "Shimane", "[JAPAN: Shimane Pref.]"],
+    ["岡山県", "Okayama", "[JAPAN: Okayama Pref.]"],
+    ["広島県", "Hiroshima", "[JAPAN: Hiroshima Pref.]"],
+    ["山口県", "Yamaguchi", "[JAPAN: Yamaguchi Pref.]"],
+    ["徳島県", "Tokushima", "[JAPAN: Tokushima Pref.]"],
+    ["香川県", "Kagawa", "[JAPAN: Kagawa Pref.]"],
+    ["愛媛県", "Ehime", "[JAPAN: Ehime Pref.]"],
+    ["高知県", "Kochi", "[JAPAN: Kochi Pref.]"],
+    ["福岡県", "Fukuoka", "[JAPAN: Fukuoka Pref.]"],
+    ["佐賀県", "Saga", "[JAPAN: Saga Pref.]"],
+    ["長崎県", "Nagasaki", "[JAPAN: Nagasaki Pref.]"],
+    ["熊本県", "Kumamoto", "[JAPAN: Kumamoto Pref.]"],
+    ["大分県", "Oita", "[JAPAN: Oita Pref.]"],
+    ["宮崎県", "Miyazaki", "[JAPAN: Miyazaki Pref.]"],
+    ["鹿児島県", "Kagoshima", "[JAPAN: Kagoshima Pref.]"],
+    ["沖縄県", "Okinawa", "[JAPAN: Okinawa Pref.]"]
+  ];
+
+  const I18N = {
+    ja: {
+      title: "昆虫標本ラベル作成ツール",
+      sub: "写真やURLから座標を読み取り、標本ラベルを自動レイアウトして印刷できます",
+      sampleBtn: "サンプル読込",
+      exportBtn: "保存(JSON)",
+      importBtn: "読込(JSON)",
+      printBtn: "印刷 / PDF保存",
+      sec1Add: "1. 採集データを追加",
+      sec1Edit: (i) => `1. 採集データを編集中（#${i + 1}）`,
+      dzTitle: "写真（JPEG）から位置情報・標高・日時を自動読込",
+      dzSub: "クリックまたはドラッグ＆ドロップ（端末内解析・外部送信なし）",
+      dzAndroid: "※AndroidでGPSが消える場合は、写真ピッカーではなく「ファイル」から選択してください",
+      mapLabel: "GoogleマップURL / 座標（十進法・度分秒）ペースト",
+      extractBtn: "抽出",
+      regionLabel: "1. 国・都道府県 / 州（アルファベット優先）",
+      detailLabel: "2. 詳細地名（市区町村・産地名）",
+      localLabel: "補助行：現地語・日本語地名（任意）",
+      latLabel: "緯度 (Lat)",
+      lngLabel: "経度 (Lng)",
+      altLabel: "標高 (m)",
+      datePickLabel: "採集日（カレンダー）",
+      dateTextLabel: "ラベル日付表記（手修正可）",
+      collectorLabel: "採集者（自動記憶）",
+      qtyLabel: "印刷枚数",
+      addBtn: "＋ 印刷リストに追加",
+      saveEditBtn: "変更を保存",
+      cancelEditBtn: "キャンセル",
+      clearBtn: "全消去",
+      sec3: "3. 用紙サイズ・表示・途中印刷設定",
+      showLocal: "補助行（日本語・現地語地名）をラベルに含める",
+      autoFit: "文字のはみ出しを自動縮小する（Auto-fit）",
+      stripMacrons: "長音記号（ō, ū 等）を通常のアルファベット（o, u 等）に変換",
+      paperLabel: "用紙サイズ",
+      skipLabel: "開始位置スキップ（空白マス数）",
+      dateFmtLabel: "日付形式（全ラベルに連動）",
+      coordFmtLabel: "座標形式",
+      altFmtLabel: "標高形式",
+      borderLabel: "枠線・ガイド",
+      wLabel: "ラベル幅 (mm)",
+      hLabel: "ラベル高さ (mm)",
+      fontLabel: "基準フォント (pt)",
+      gapLabel: "ラベル間隔 (mm)",
+      padLabel: "用紙余白 (mm)",
+      fontFamilyLabel: "ラベル書体",
+      zoomLabel: "表示倍率",
+      fitBtn: "画面に合わせる",
+      unitQty: "枚",
+      editBtn: "編集",
+      dupBtn: "複製",
+      delBtn: "削除",
+      queueEmpty: "リストが空です。上のフォームから追加するか「サンプル読込」を押してください。",
+      sec2: (n) => `2. 印刷リスト（${n} 枚）`,
+      sheetInfo: (paper, c, r, per, total, skip, pages) =>
+        `${paper}｜${c}列×${r}行 (${per}枚/頁)｜スキップ:${skip}｜ラベル:${total}枚（全${pages}頁）`,
+      printTip: (paper) =>
+        `印刷ダイアログで用紙サイズを「${paper}」、倍率「100%（実際のサイズ）」、余白「なし」に設定してください。`,
+      overflowWarn: (n) =>
+        `注意：文字が過密なラベルが ${n} 枚あります（赤枠表示・印刷時は消えます）。ラベル幅/高さを広げるか基準フォントを下げてください。`,
+      confirmClear: "印刷リストをすべて消去しますか？",
+      emptyEntryErr: "地名・座標・日付・採集者のいずれかを入力してください。",
+      mapPinOk: "Googleマップのピン座標（!3d/!4d）を抽出しました。",
+      mapCenterWarn: "URLの画面中心座標（@lat,lng）を抽出しました。ピン位置と少しズレている場合があります。",
+      mapDmsOk: "度分秒（DMS）から十進法座標へ変換しました。",
+      mapDecOk: "十進法座標を抽出しました。",
+      mapNotFound: "座標が見つかりませんでした。GoogleマップのフルURL、35.875, 138.492、または度分秒表記を貼ってください。",
+      exifAnalyzing: "EXIFを解析中...",
+      exifOk: (s) => `取得成功: ${s}`,
+      exifNone: "EXIFにGPS情報・撮影日時が見つかりませんでした。",
+      exifErr: "EXIF解析エラー（JPEGファイルかご確認ください）",
+      importErr: "JSONファイルの読み込みに失敗しました。",
+      importOk: (n) => `${n} 件のデータを読み込みました。`,
+      geoBtn: "座標から地名・標高を取得（参考入力）",
+      geoBtnLoading: "取得中...",
+      geoUndoBtn: "元に戻す",
+      geoNeedCoords: "先に有効な緯度・経度を入力してください（写真やURLから抽出もできます）。",
+      geoLoadingStep1: "国土地理院の標高と日本語地名を取得中...",
+      geoLoadingStep2: "英語地名を取得中（規約配慮のため約1秒待機）...",
+      geoOk: (detail) => `入力欄へ反映しました（${detail}）。必要に応じて自由に修正してください。`,
+      geoPartial: (detail) => `一部のみ取得しました（${detail}）。不足分は手動で入力してください。`,
+      geoFail: "取得に失敗しました（オフライン、またはAPI応答なし）。手動で入力してください。",
+      geoUndoOk: "自動取得前の入力内容に戻しました。"
+    },
+    en: {
+      title: "Insect Specimen Label Maker",
+      sub: "Extract coordinates from photos or URLs to auto-layout and print specimen labels",
+      sampleBtn: "Load Sample",
+      exportBtn: "Export JSON",
+      importBtn: "Import JSON",
+      printBtn: "Print / Save PDF",
+      sec1Add: "1. Add Collecting Data",
+      sec1Edit: (i) => `1. Editing Entry (#${i + 1})`,
+      dzTitle: "Auto-fill GPS, Elevation & Date from Photo (JPEG)",
+      dzSub: "Click or drag & drop (parsed locally, never uploaded)",
+      dzAndroid: "*On Android, choose via 'Files' if the photo picker strips GPS metadata",
+      mapLabel: "Paste Google Maps URL or Coordinates (Decimal / DMS)",
+      extractBtn: "Extract",
+      regionLabel: "1. Country / State / Pref. (Alphabet primary)",
+      detailLabel: "2. Locality Details (Municipality / Site)",
+      localLabel: "Optional: Local Script Name (e.g., Japanese)",
+      latLabel: "Latitude",
+      lngLabel: "Longitude",
+      altLabel: "Elevation (m)",
+      datePickLabel: "Date Picker",
+      dateTextLabel: "Formatted Date (Editable)",
+      collectorLabel: "Collector (remembered)",
+      qtyLabel: "Copies",
+      addBtn: "+ Add to Print Queue",
+      saveEditBtn: "Save Changes",
+      cancelEditBtn: "Cancel",
+      clearBtn: "Clear All",
+      sec3: "3. Paper Size, Layout & Start Skip",
+      showLocal: "Include optional local-script line on labels",
+      autoFit: "Auto-shrink overflowing text (Auto-fit)",
+      stripMacrons: "Convert macrons (ō, ū, etc.) to plain ASCII (o, u, etc.)",
+      paperLabel: "Paper Size",
+      skipLabel: "Start Position Skip (empty cells)",
+      dateFmtLabel: "Date Format (updates all)",
+      coordFmtLabel: "Coordinates",
+      altFmtLabel: "Elevation",
+      borderLabel: "Border / Cut Guide",
+      wLabel: "Label Width (mm)",
+      hLabel: "Label Height (mm)",
+      fontLabel: "Base Font (pt)",
+      gapLabel: "Gap (mm)",
+      padLabel: "Page Margin (mm)",
+      fontFamilyLabel: "Label Font",
+      zoomLabel: "Zoom",
+      fitBtn: "Fit",
+      unitQty: "pcs",
+      editBtn: "Edit",
+      dupBtn: "Dup",
+      delBtn: "Del",
+      queueEmpty: "Queue is empty. Add data above or click 'Load Sample'.",
+      sec2: (n) => `2. Print Queue (${n} pcs)`,
+      sheetInfo: (paper, c, r, per, total, skip, pages) =>
+        `${paper} | ${c}×${r} (${per}/page) | Skip:${skip} | Labels:${total} (${pages} page${pages>1?"s":""})`,
+      printTip: (paper) =>
+        `In the print dialog, set Paper Size to '${paper}', Scale to '100% / Actual size', and Margins to 'None'.`,
+      overflowWarn: (n) =>
+        `Warning: ${n} label(s) are tightly compressed (red outline in preview only). Increase label size or lower base font.`,
+      confirmClear: "Clear all items in the print queue?",
+      emptyEntryErr: "Please fill in at least one field (locality, coordinates, date, or collector).",
+      mapPinOk: "Extracted exact pin coordinates (!3d/!4d) from Google Maps URL.",
+      mapCenterWarn: "Extracted map center (@lat,lng). Verify it matches your pin location.",
+      mapDmsOk: "Converted DMS coordinates to decimal degrees.",
+      mapDecOk: "Extracted decimal coordinates.",
+      mapNotFound: "No coordinates found. Paste a full Google Maps URL, decimal pair, or DMS string.",
+      exifAnalyzing: "Parsing EXIF...",
+      exifOk: (s) => `Extracted: ${s}`,
+      exifNone: "No GPS or date EXIF metadata found in this photo.",
+      exifErr: "EXIF parse error (please verify it is a JPEG file).",
+      importErr: "Failed to import JSON file.",
+      importOk: (n) => `Imported ${n} entries.`,
+      geoBtn: "Auto-fill Locality & Elevation from Coords",
+      geoBtnLoading: "Fetching...",
+      geoUndoBtn: "Undo",
+      geoNeedCoords: "Please enter valid Latitude & Longitude first (or extract from photo/URL).",
+      geoLoadingStep1: "Fetching GSI elevation & Japanese locality...",
+      geoLoadingStep2: "Fetching English locality (1s rate-limit pause)...",
+      geoOk: (detail) => `Filled fields (${detail}). Edit freely before adding.`,
+      geoPartial: (detail) => `Partially filled (${detail}). Complete remaining fields manually.`,
+      geoFail: "Lookup failed (offline or API unavailable). Please enter manually.",
+      geoUndoOk: "Restored previous field values."
+    }
+  };
+
+  let currentLang = (navigator.language || "ja").startsWith("ja") ? "ja" : "en";
+  let entries = [];
+  let editingIdx = -1;
+  let dateIsCustom = false;
+  let defaultCollector = "";
+  let geoFetching = false;
+  let lastGeoBackup = null;
+
+  function loadPersistedState() {
+    try {
+      const sRaw = localStorage.getItem(STORAGE_KEY_SETTINGS);
+      if (sRaw) {
+        const s = JSON.parse(sRaw);
+        if (s.lang && I18N[s.lang]) currentLang = s.lang;
+        if (s.paper && PAPERS[s.paper]) document.getElementById("paper-size").value = s.paper;
+        if (typeof s.skip === "number") document.getElementById("skip-cells").value = s.skip;
+        if (s.dateFmt) document.getElementById("date-fmt").value = s.dateFmt;
+        if (s.coordFmt) document.getElementById("coord-fmt").value = s.coordFmt;
+        if (s.altFmt) document.getElementById("alt-fmt").value = s.altFmt;
+        if (s.borderOpt) document.getElementById("border-opt").value = s.borderOpt;
+        if (s.lblW) document.getElementById("lbl-w").value = s.lblW;
+        if (s.lblH) document.getElementById("lbl-h").value = s.lblH;
+        if (s.fontSz) document.getElementById("font-sz").value = s.fontSz;
+        if (s.gap !== undefined) document.getElementById("lbl-gap").value = s.gap;
+        if (s.pad !== undefined) document.getElementById("page-pad").value = s.pad;
+        if (s.fontPreset && FONT_PRESETS[s.fontPreset]) document.getElementById("font-preset").value = s.fontPreset;
+        if (typeof s.showLocal === "boolean") document.getElementById("show-local").checked = s.showLocal;
+        if (typeof s.autoFit === "boolean") document.getElementById("auto-fit").checked = s.autoFit;
+        if (typeof s.stripMacrons === "boolean") document.getElementById("strip-macrons").checked = s.stripMacrons;
+        if (s.zoom) document.getElementById("zoom-slider").value = s.zoom;
+        if (typeof s.defaultCollector === "string") {
+          defaultCollector = s.defaultCollector;
+          document.getElementById("collector").value = defaultCollector;
+        }
+      }
+      const eRaw = localStorage.getItem(STORAGE_KEY_ENTRIES);
+      if (eRaw) {
+        const parsed = JSON.parse(eRaw);
+        if (Array.isArray(parsed)) entries = parsed;
+      }
+    } catch (e) {}
+  }
+
+  function saveSettings() {
+    try {
+      const s = {
+        lang: currentLang,
+        paper: document.getElementById("paper-size").value,
+        skip: parseInt(document.getElementById("skip-cells").value, 10) || 0,
+        dateFmt: document.getElementById("date-fmt").value,
+        coordFmt: document.getElementById("coord-fmt").value,
+        altFmt: document.getElementById("alt-fmt").value,
+        borderOpt: document.getElementById("border-opt").value,
+        lblW: parseFloat(document.getElementById("lbl-w").value) || 22,
+        lblH: parseFloat(document.getElementById("lbl-h").value) || 11.5,
+        fontSz: parseFloat(document.getElementById("font-sz").value) || 4.0,
+        gap: parseFloat(document.getElementById("lbl-gap").value) || 0,
+        pad: parseFloat(document.getElementById("page-pad").value) || 5,
+        fontPreset: document.getElementById("font-preset").value || "tinos_biz",
+        showLocal: document.getElementById("show-local").checked,
+        autoFit: document.getElementById("auto-fit").checked,
+        stripMacrons: document.getElementById("strip-macrons").checked,
+        zoom: parseInt(document.getElementById("zoom-slider").value, 10) || 90,
+        defaultCollector
+      };
+      localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(s));
+    } catch (e) {}
+  }
+
+  function saveEntries() {
+    try { localStorage.setItem(STORAGE_KEY_ENTRIES, JSON.stringify(entries)); } catch (e) {}
+  }
+
+  function saveDefaultCollector() {
+    defaultCollector = document.getElementById("collector").value.trim();
+    saveSettings();
+  }
+
+  function setLang(lang) {
+    currentLang = lang;
+    const t = I18N[lang];
+    document.documentElement.lang = lang;
+    document.getElementById("lang-ja").classList.toggle("active", lang === "ja");
+    document.getElementById("lang-en").classList.toggle("active", lang === "en");
+    document.getElementById("t-title").textContent = t.title;
+    document.getElementById("t-sub").textContent = t.sub;
+    document.getElementById("t-sample-btn").textContent = t.sampleBtn;
+    document.getElementById("t-export-btn").textContent = t.exportBtn;
+    document.getElementById("t-import-btn").textContent = t.importBtn;
+    document.getElementById("t-print-btn").textContent = t.printBtn;
+    document.getElementById("t-dz-title").textContent = t.dzTitle;
+    document.getElementById("t-dz-sub").textContent = t.dzSub;
+    document.getElementById("t-dz-android").textContent = t.dzAndroid;
+    document.getElementById("t-map-label").textContent = t.mapLabel;
+    document.getElementById("t-extract-btn").textContent = t.extractBtn;
+    document.getElementById("t-region-label").textContent = t.regionLabel;
+    document.getElementById("t-detail-label").textContent = t.detailLabel;
+    document.getElementById("t-local-label").textContent = t.localLabel;
+    document.getElementById("t-lat-label").textContent = t.latLabel;
+    document.getElementById("t-lng-label").textContent = t.lngLabel;
+    document.getElementById("t-alt-label").textContent = t.altLabel;
+    document.getElementById("t-date-pick-label").textContent = t.datePickLabel;
+    document.getElementById("t-date-text-label").textContent = t.dateTextLabel;
+    document.getElementById("t-collector-label").textContent = t.collectorLabel;
+    document.getElementById("t-qty-label").textContent = t.qtyLabel;
+    document.getElementById("t-clear-btn").textContent = t.clearBtn;
+    document.getElementById("t-sec3").textContent = t.sec3;
+    document.getElementById("t-show-local").textContent = t.showLocal;
+    document.getElementById("t-auto-fit").textContent = t.autoFit;
+    document.getElementById("t-strip-macrons").textContent = t.stripMacrons;
+    document.getElementById("t-paper-label").textContent = t.paperLabel;
+    document.getElementById("t-skip-label").textContent = t.skipLabel;
+    document.getElementById("t-date-fmt-label").textContent = t.dateFmtLabel;
+    document.getElementById("t-coord-fmt-label").textContent = t.coordFmtLabel;
+    document.getElementById("t-alt-fmt-label").textContent = t.altFmtLabel;
+    document.getElementById("t-border-label").textContent = t.borderLabel;
+    document.getElementById("t-w-label").textContent = t.wLabel;
+    document.getElementById("t-h-label").textContent = t.hLabel;
+    document.getElementById("t-font-label").textContent = t.fontLabel;
+    document.getElementById("t-gap-label").textContent = t.gapLabel;
+    document.getElementById("t-pad-label").textContent = t.padLabel;
+    document.getElementById("t-font-family-label").textContent = t.fontFamilyLabel;
+    document.getElementById("t-zoom-label").textContent = t.zoomLabel;
+    document.getElementById("t-fit-btn").textContent = t.fitBtn;
+    const geoBtn = document.getElementById("geo-fetch-btn");
+    geoBtn.textContent = geoFetching ? t.geoBtnLoading : t.geoBtn;
+    document.getElementById("geo-undo-btn").textContent = t.geoUndoBtn;
+    updateFormModeUI();
+    saveSettings();
+    renderAll();
+  }
+
+  function updateFormModeUI() {
+    const t = I18N[currentLang];
+    const panel = document.getElementById("form-panel");
+    const submitBtn = document.getElementById("submit-btn");
+    const cancelBtn = document.getElementById("cancel-edit-btn");
+    if (editingIdx >= 0) {
+      panel.classList.add("editing");
+      document.getElementById("t-sec1").textContent = t.sec1Edit(editingIdx);
+      submitBtn.textContent = t.saveEditBtn;
+      submitBtn.className = "save-edit";
+      cancelBtn.textContent = t.cancelEditBtn;
+      cancelBtn.style.display = "inline-block";
+    } else {
+      panel.classList.remove("editing");
+      document.getElementById("t-sec1").textContent = t.sec1Add;
+      submitBtn.textContent = t.addBtn;
+      submitBtn.className = "primary";
+      cancelBtn.style.display = "none";
+    }
+  }
+
+  function applyPaperStyle() {
+    const key = document.getElementById("paper-size").value;
+    const p = PAPERS[key] || PAPERS.a4;
+    document.getElementById("dynamic-page-style").textContent =
+      `@page { size: ${p.w}mm ${p.h}mm; margin: 0; }`;
+  }
+
+  function applyFontPreset() {
+    const key = document.getElementById("font-preset").value;
+    const stack = FONT_PRESETS[key] || FONT_PRESETS.tinos_biz;
+    document.documentElement.style.setProperty("--lbl-font", stack);
+  }
+
+  function onFontPresetChange() {
+    applyFontPreset();
+    onSettingsChange();
+  }
+
+  function onPaperChange() {
+    const key = document.getElementById("paper-size").value;
+    const p = PAPERS[key] || PAPERS.a4;
+    document.getElementById("page-pad").value = p.defaultPad;
+    applyPaperStyle();
+    onSettingsChange();
+  }
+
+  function onSettingsChange() {
+    saveSettings();
+    renderAll();
+  }
+
+  function onDateFormatChange() {
+    const iso = document.getElementById("date-input").value;
+    if (iso && !dateIsCustom) {
+      document.getElementById("date-text").value = formatDateISO(iso);
+    }
+    onSettingsChange();
+  }
+
+  function onDatePickerChange() {
+    const iso = document.getElementById("date-input").value;
+    dateIsCustom = false;
+    document.getElementById("date-text").value = iso ? formatDateISO(iso) : "";
+  }
+
+  function onDateTextManualInput() {
+    const iso = document.getElementById("date-input").value;
+    const txt = document.getElementById("date-text").value.trim();
+    dateIsCustom = !(iso && txt === formatDateISO(iso));
+  }
+
+  function formatDateISO(isoDate, fmtOverride) {
+    if (!isoDate) return "";
+    const m = String(isoDate).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return "";
+    const y = m[1];
+    const mi = parseInt(m[2], 10);
+    const di = parseInt(m[3], 10);
+    if (!mi || !di || mi < 1 || mi > 12) return "";
+    const fmt = fmtOverride || document.getElementById("date-fmt").value;
+    if (fmt === "roman_comma") return `${di}, ${ROMAN_MONTHS[mi]}, ${y}`;
+    if (fmt === "roman_dot") return `${di}.${ROMAN_MONTHS[mi]}.${y}`;
+    if (fmt === "roman_space") return `${di} ${ROMAN_MONTHS[mi]} ${y}`;
+    return `${y}-${m[2]}-${m[3]}`;
+  }
+
+  function resolveEntryDate(entry) {
+    if (entry.dateCustom) return entry.dateCustom;
+    if (entry.dateISO) return formatDateISO(entry.dateISO);
+    return entry.dateText || "";
+  }
+
+  // Drag & Drop for JPEG EXIF
+  const dropZone = document.getElementById("drop-zone");
+  ["dragenter", "dragover"].forEach(ev => {
+    dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.add("dragover"); });
+  });
+  ["dragleave", "drop"].forEach(ev => {
+    dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.remove("dragover"); });
+  });
+  dropZone.addEventListener("drop", e => {
+    const file = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) handlePhotoFile(file);
+  });
+
+  function handlePhotoFile(file) {
+    const t = I18N[currentLang];
+    const statusEl = document.getElementById("exif-status");
+    statusEl.className = "status-msg";
+    statusEl.textContent = t.exifAnalyzing;
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const result = parseExifFromBuffer(e.target.result);
+        const found = [];
+        if (result.lat !== null && result.lng !== null) {
+          document.getElementById("lat").value = result.lat.toFixed(5);
+          document.getElementById("lng").value = result.lng.toFixed(5);
+          found.push(`${result.lat.toFixed(3)}, ${result.lng.toFixed(3)}`);
+        }
+        if (result.alt !== null) {
+          document.getElementById("alt").value = Math.round(result.alt);
+          found.push(`alt. ${Math.round(result.alt)}m`);
+        }
+        if (result.dateISO) {
+          document.getElementById("date-input").value = result.dateISO;
+          onDatePickerChange();
+          found.push(result.dateISO);
+        }
+        if (found.length > 0) {
+          statusEl.textContent = t.exifOk(found.join(" / "));
+        } else {
+          statusEl.className = "status-msg err";
+          statusEl.textContent = t.exifNone;
+        }
+      } catch (err) {
+        statusEl.className = "status-msg err";
+        statusEl.textContent = t.exifErr;
+      }
+      document.getElementById("photo-input").value = "";
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function parseExifFromBuffer(buffer) {
+    const view = new DataView(buffer);
+    const len = view.byteLength;
+    const out = { lat: null, lng: null, alt: null, dateISO: null };
+    if (len < 4 || view.getUint16(0, false) !== 0xFFD8) return out;
+
+    const safeU8 = (p) => (p >= 0 && p < len ? view.getUint8(p) : null);
+    const safeU16 = (p, le) => (p >= 0 && p + 2 <= len ? view.getUint16(p, le) : null);
+    const safeU32 = (p, le) => (p >= 0 && p + 4 <= len ? view.getUint32(p, le) : null);
+
+    let offset = 2;
+    while (offset + 2 <= len) {
+      if (view.getUint8(offset) !== 0xFF) break;
+      while (offset < len && view.getUint8(offset) === 0xFF) offset++;
+      if (offset >= len) break;
+      const markerCode = view.getUint8(offset++);
+      if (markerCode === 0xD9 || markerCode === 0xDA) break;
+      if (markerCode === 0x01 || (markerCode >= 0xD0 && markerCode <= 0xD7)) continue;
+
+      const segLen = safeU16(offset, false);
+      if (segLen === null || segLen < 2) break;
+      const segDataStart = offset + 2;
+      const nextOffset = offset + segLen;
+      if (nextOffset > len) break;
+
+      if (markerCode === 0xE1 && segLen >= 16) {
+        if (safeU32(segDataStart, false) === 0x45786966 && safeU16(segDataStart + 4, false) === 0x0000) {
+          const tiffStart = segDataStart + 6;
+          const bo = safeU16(tiffStart, false);
+          const little = bo === 0x4949;
+          if ((bo === 0x4949 || bo === 0x4D4D) && safeU16(tiffStart + 2, little) === 0x002A) {
+            const ifd0Rel = safeU32(tiffStart + 4, little);
+
+            const readIFD = (relPos) => {
+              const tags = {};
+              if (relPos === null) return tags;
+              const base = tiffStart + relPos;
+              const count = safeU16(base, little);
+              if (count === null) return tags;
+              for (let i = 0; i < count; i++) {
+                const entry = base + 2 + i * 12;
+                if (entry + 12 > len) break;
+                const tag = safeU16(entry, little);
+                const num = safeU32(entry + 4, little);
+                tags[tag] = { num, valOffsetPos: entry + 8 };
+              }
+              return tags;
+            };
+
+            const readAscii = (info) => {
+              if (!info || !info.num) return "";
+              let pos;
+              if (info.num <= 4) {
+                pos = info.valOffsetPos;
+              } else {
+                const rel = safeU32(info.valOffsetPos, little);
+                if (rel === null) return "";
+                pos = tiffStart + rel;
+              }
+              if (pos < 0 || pos >= len) return "";
+              let s = "";
+              for (let i = 0; i < info.num && pos + i < len; i++) {
+                const c = view.getUint8(pos + i);
+                if (c === 0) break;
+                s += String.fromCharCode(c);
+              }
+              return s;
+            };
+
+            const readRationals = (info) => {
+              if (!info || !info.num) return [];
+              const rel = safeU32(info.valOffsetPos, little);
+              if (rel === null) return [];
+              const pos = tiffStart + rel;
+              const arr = [];
+              for (let i = 0; i < info.num && pos + i * 8 + 8 <= len; i++) {
+                const num = safeU32(pos + i * 8, little);
+                const den = safeU32(pos + i * 8 + 4, little);
+                arr.push(den ? num / den : 0);
+              }
+              return arr;
+            };
+
+            const ifd0 = readIFD(ifd0Rel);
+            let dateStr = ifd0[0x0132] ? readAscii(ifd0[0x0132]) : null;
+            if (ifd0[0x8769]) {
+              const exifIfd = readIFD(safeU32(ifd0[0x8769].valOffsetPos, little));
+              if (exifIfd[0x9003]) dateStr = readAscii(exifIfd[0x9003]);
+              else if (exifIfd[0x9004] && !dateStr) dateStr = readAscii(exifIfd[0x9004]);
+            }
+            if (dateStr) {
+              const dm = dateStr.match(/^(\d{4}):(\d{2}):(\d{2})/);
+              if (dm) out.dateISO = `${dm[1]}-${dm[2]}-${dm[3]}`;
+            }
+
+            if (ifd0[0x8825]) {
+              const gps = readIFD(safeU32(ifd0[0x8825].valOffsetPos, little));
+              if (gps[0x0001] && gps[0x0002] && gps[0x0003] && gps[0x0004]) {
+                const latRef = readAscii(gps[0x0001]).trim().toUpperCase();
+                const latR = readRationals(gps[0x0002]);
+                const lngRef = readAscii(gps[0x0003]).trim().toUpperCase();
+                const lngR = readRationals(gps[0x0004]);
+                if (latR.length >= 3 && lngR.length >= 3) {
+                  let lat = latR[0] + latR[1] / 60 + latR[2] / 3600;
+                  let lng = lngR[0] + lngR[1] / 60 + lngR[2] / 3600;
+                  if (latRef === "S") lat = -lat;
+                  if (lngRef === "W") lng = -lng;
+                  if (validLatLng(lat, lng)) {
+                    out.lat = lat;
+                    out.lng = lng;
+                  }
+                }
+              }
+              if (gps[0x0006]) {
+                const altR = readRationals(gps[0x0006]);
+                if (altR.length >= 1 && isFinite(altR[0])) {
+                  let alt = altR[0];
+                  if (gps[0x0005] && safeU8(gps[0x0005].valOffsetPos) === 1) alt = -alt;
+                  out.alt = alt;
+                }
+              }
+            }
+            break;
+          }
+        }
+      }
+      offset = nextOffset;
+    }
+    return out;
+  }
+
+  function validLatLng(lat, lng) {
+    return isFinite(lat) && isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+  }
+
+  function parseCoordinatesText(rawInput) {
+    const raw = String(rawInput || "").trim().replace(/[，、]/g, ",");
+    if (!raw) return null;
+
+    const pinMatches = [...raw.matchAll(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/g)];
+    if (pinMatches.length > 0) {
+      const last = pinMatches[pinMatches.length - 1];
+      const lat = parseFloat(last[1]);
+      const lng = parseFloat(last[2]);
+      if (validLatLng(lat, lng)) return { lat, lng, source: "pin" };
+    }
+
+    const dmsRe = new RegExp(
+      "(\\d{1,3})\\s*[°度]\\s*(\\d{1,2})\\s*['′分]\\s*(\\d{1,2}(?:\\.\\d+)?)\\s*(?:[\"″秒])?\\s*([NSns])\\s*[, ]*\\s*" +
+      "(\\d{1,3})\\s*[°度]\\s*(\\d{1,2})\\s*['′分]\\s*(\\d{1,2}(?:\\.\\d+)?)\\s*(?:[\"″秒])?\\s*([EWew])"
+    );
+    const dm = raw.match(dmsRe);
+    if (dm) {
+      let lat = parseFloat(dm[1]) + parseFloat(dm[2]) / 60 + parseFloat(dm[3]) / 3600;
+      let lng = parseFloat(dm[5]) + parseFloat(dm[6]) / 60 + parseFloat(dm[7]) / 3600;
+      if (dm[4].toUpperCase() === "S") lat = -lat;
+      if (dm[8].toUpperCase() === "W") lng = -lng;
+      if (validLatLng(lat, lng)) return { lat, lng, source: "dms" };
+    }
+
+    const qm = raw.match(/[?&](?:q|ll|query)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i);
+    if (qm) {
+      const lat = parseFloat(qm[1]);
+      const lng = parseFloat(qm[2]);
+      if (validLatLng(lat, lng)) return { lat, lng, source: "dec" };
+    }
+
+    const cm = raw.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (cm) {
+      const lat = parseFloat(cm[1]);
+      const lng = parseFloat(cm[2]);
+      if (validLatLng(lat, lng)) return { lat, lng, source: "center" };
+    }
+
+    const pm = raw.match(/(-?\d{1,2}\.\d+)\s*[,\s]+\s*(-?\d{1,3}\.\d+)/);
+    if (pm) {
+      const lat = parseFloat(pm[1]);
+      const lng = parseFloat(pm[2]);
+      if (validLatLng(lat, lng)) return { lat, lng, source: "dec" };
+    }
+    return null;
+  }
+
+  function parseMapInput() {
+    const t = I18N[currentLang];
+    const statusEl = document.getElementById("map-status");
+    const raw = document.getElementById("map-input").value.trim();
+    if (!raw) { statusEl.textContent = ""; return; }
+    const res = parseCoordinatesText(raw);
+    if (res) {
+      document.getElementById("lat").value = res.lat.toFixed(5);
+      document.getElementById("lng").value = res.lng.toFixed(5);
+      if (res.source === "pin") {
+        statusEl.className = "status-msg";
+        statusEl.textContent = t.mapPinOk;
+      } else if (res.source === "center") {
+        statusEl.className = "status-msg warn";
+        statusEl.textContent = t.mapCenterWarn;
+      } else if (res.source === "dms") {
+        statusEl.className = "status-msg";
+        statusEl.textContent = t.mapDmsOk;
+      } else {
+        statusEl.className = "status-msg";
+        statusEl.textContent = t.mapDecOk;
+      }
+    } else {
+      statusEl.className = "status-msg err";
+      statusEl.textContent = t.mapNotFound;
+    }
+  }
+
+  function sleepMs(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  async function fetchJsonWithTimeout(url, timeoutMs = 8500) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, {
+        signal: ctrl.signal,
+        headers: { "Accept": "application/json" }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function findJpPrefecture(jaAddr, enAddr) {
+    const jaCandidates = [jaAddr && jaAddr.province, jaAddr && jaAddr.state, jaAddr && jaAddr.region].filter(Boolean);
+    for (const c of jaCandidates) {
+      const hit = JP_PREFECTURES.find(p => c.includes(p[0]));
+      if (hit) return hit;
+    }
+    const enCandidates = [enAddr && enAddr.province, enAddr && enAddr.state, enAddr && enAddr.region].filter(Boolean);
+    for (const c of enCandidates) {
+      const norm = c.toLowerCase().replace(/\s+prefecture$/i, "").replace(/\s+metropolis$/i, "").trim();
+      const hit = JP_PREFECTURES.find(p => norm === p[1].toLowerCase() || norm.includes(p[1].toLowerCase()));
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  function buildJapaneseLocalAddress(jaAddr, prefHit) {
+    if (!jaAddr) return "";
+    const parts = [];
+    const pushClean = (val) => {
+      if (!val) return;
+      const v = String(val).trim();
+      if (!v || v === "日本") return;
+      if (parts.some(p => p === v || p.includes(v))) return;
+      parts.push(v);
+    };
+    pushClean(prefHit ? prefHit[0] : (jaAddr.province || jaAddr.state));
+    // Include county (郡) when municipality is a town/village or distinct from city
+    if (jaAddr.county && (!jaAddr.city || !String(jaAddr.city).endsWith("市"))) {
+      pushClean(jaAddr.county);
+    }
+    pushClean(jaAddr.city || jaAddr.town || jaAddr.village || jaAddr.municipality);
+    pushClean(jaAddr.city_district || jaAddr.borough || jaAddr.suburb);
+    pushClean(jaAddr.quarter || jaAddr.neighbourhood || jaAddr.hamlet);
+    return parts.join("");
+  }
+
+  function stripMacrons(str) {
+    if (!str) return "";
+    // Convert macrons (ō, ū, ā, ī, ē, Ō, Ū, etc.) and circumflexes used in romanization to plain ASCII
+    return String(str)
+      .replace(/Ā/g, "A").replace(/ā/g, "a")
+      .replace(/Ē/g, "E").replace(/ē/g, "e")
+      .replace(/Ī/g, "I").replace(/ī/g, "i")
+      .replace(/Ō/g, "O").replace(/ō/g, "o")
+      .replace(/Ū/g, "U").replace(/ū/g, "u")
+      .replace(/Â/g, "A").replace(/â/g, "a")
+      .replace(/Ê/g, "E").replace(/ê/g, "e")
+      .replace(/Î/g, "I").replace(/î/g, "i")
+      .replace(/Ô/g, "O").replace(/ô/g, "o")
+      .replace(/Û/g, "U").replace(/û/g, "u");
+  }
+
+  function buildEnglishLocality(enAddr, prefHit, isJapan) {
+    if (!enAddr) return { region: "", detail: "" };
+    const countryCode = String(enAddr.country_code || "").toUpperCase();
+    const countryName = String(enAddr.country || "").trim();
+    const stateRaw = String(enAddr.province || enAddr.state || "").trim();
+
+    let region = "";
+    if (isJapan) {
+      region = prefHit ? prefHit[2] : (stateRaw ? `[JAPAN: ${stateRaw}]` : "[JAPAN]");
+    } else if (countryName) {
+      const cUpper = countryName.toUpperCase();
+      region = stateRaw ? `[${cUpper}: ${stateRaw}]` : `[${cUpper}]`;
+    } else if (countryCode) {
+      region = stateRaw ? `[${countryCode}: ${stateRaw}]` : `[${countryCode}]`;
+    }
+
+    const skipSet = new Set();
+    if (countryName) skipSet.add(countryName.toLowerCase());
+    if (stateRaw) skipSet.add(stateRaw.toLowerCase());
+    if (prefHit) {
+      skipSet.add(prefHit[1].toLowerCase());
+      skipSet.add((prefHit[1] + " prefecture").toLowerCase());
+      skipSet.add((prefHit[1] + " metropolis").toLowerCase());
+      skipSet.add(prefHit[0].toLowerCase());
+    }
+
+    const parts = [];
+    const pushEn = (val) => {
+      if (!val) return;
+      const v = String(val).trim();
+      if (!v) return;
+      const low = v.toLowerCase();
+      if (skipSet.has(low)) return;
+      if (parts.some(p => p.toLowerCase() === low)) return;
+      parts.push(v);
+    };
+
+    const cityVal = enAddr.city || enAddr.town || enAddr.village || enAddr.municipality;
+    if (enAddr.county && (!cityVal || !isJapan)) {
+      pushEn(enAddr.county);
+    }
+    pushEn(cityVal);
+    pushEn(enAddr.city_district || enAddr.borough || enAddr.suburb);
+    pushEn(enAddr.quarter || enAddr.neighbourhood || enAddr.hamlet);
+
+    return { region, detail: parts.join(", ") };
+  }
+
+  async function fetchGeoFromCoords() {
+    if (geoFetching) return;
+    const t = I18N[currentLang];
+    const statusEl = document.getElementById("geo-status");
+    const btn = document.getElementById("geo-fetch-btn");
+    const undoBtn = document.getElementById("geo-undo-btn");
+
+    const lat = parseFloat(document.getElementById("lat").value);
+    const lng = parseFloat(document.getElementById("lng").value);
+    if (!validLatLng(lat, lng)) {
+      statusEl.className = "status-msg err";
+      statusEl.textContent = t.geoNeedCoords;
+      return;
+    }
+
+    // Save current field values for one-click Undo
+    lastGeoBackup = {
+      region: document.getElementById("loc-region").value,
+      detail: document.getElementById("loc-detail").value,
+      local: document.getElementById("loc-local").value,
+      alt: document.getElementById("alt").value
+    };
+
+    geoFetching = true;
+    btn.disabled = true;
+    btn.textContent = t.geoBtnLoading;
+    undoBtn.style.display = "none";
+    statusEl.className = "status-msg";
+    statusEl.textContent = t.geoLoadingStep1;
+
+    const inJapanBounds = (lat >= 20 && lat <= 46 && lng >= 122 && lng <= 154);
+    const gsiUrl = `https://cyberjapandata2.gsi.go.jp/general/dem/scripts/getelevation.php?lon=${encodeURIComponent(lng)}&lat=${encodeURIComponent(lat)}&outtype=JSON`;
+    const nomJaUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1&accept-language=ja`;
+    const nomEnUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1&accept-language=en`;
+
+    let gsiAlt = null;
+    let jaData = null;
+    let enData = null;
+
+    try {
+      const step1Tasks = [
+        fetchJsonWithTimeout(nomJaUrl).catch(() => null),
+        inJapanBounds ? fetchJsonWithTimeout(gsiUrl).catch(() => null) : Promise.resolve(null)
+      ];
+      const [jaRes, gsiRes] = await Promise.all(step1Tasks);
+      jaData = jaRes;
+      if (gsiRes && gsiRes.elevation !== undefined && gsiRes.elevation !== "-----") {
+        const parsedElev = parseFloat(gsiRes.elevation);
+        if (isFinite(parsedElev)) gsiAlt = Math.round(parsedElev);
+      }
+
+      // Respect Nominatim 1 req/sec policy before requesting English locality
+      statusEl.textContent = t.geoLoadingStep2;
+      await sleepMs(1100);
+      enData = await fetchJsonWithTimeout(nomEnUrl).catch(() => null);
+
+      const jaAddr = jaData && jaData.address ? jaData.address : null;
+      const enAddr = enData && enData.address ? enData.address : null;
+      const cc = String((enAddr && enAddr.country_code) || (jaAddr && jaAddr.country_code) || "").toLowerCase();
+      const isJapan = cc === "jp";
+      const prefHit = isJapan ? findJpPrefecture(jaAddr, enAddr) : null;
+
+      const summary = [];
+      let gotPlace = false;
+
+      if (enAddr || jaAddr) {
+        const enBuilt = buildEnglishLocality(enAddr || jaAddr, prefHit, isJapan);
+        const doStrip = document.getElementById("strip-macrons").checked;
+        if (enBuilt.region) {
+          document.getElementById("loc-region").value = doStrip ? stripMacrons(enBuilt.region) : enBuilt.region;
+          gotPlace = true;
+        }
+        if (enBuilt.detail) {
+          document.getElementById("loc-detail").value = doStrip ? stripMacrons(enBuilt.detail) : enBuilt.detail;
+          gotPlace = true;
+        }
+        if (isJapan && jaAddr) {
+          const jaStr = buildJapaneseLocalAddress(jaAddr, prefHit);
+          if (jaStr) {
+            document.getElementById("loc-local").value = jaStr;
+            gotPlace = true;
+          }
+        }
+        if (gotPlace) summary.push(isJapan ? "OSM地名(日/英)" : "OSM");
+      }
+
+      if (gsiAlt !== null) {
+        const prevAlt = lastGeoBackup.alt.trim();
+        document.getElementById("alt").value = String(gsiAlt);
+        if (prevAlt && prevAlt !== String(gsiAlt)) {
+          summary.push(`GSI標高 ${gsiAlt}m (元:${prevAlt}m)`);
+        } else {
+          summary.push(`GSI標高 ${gsiAlt}m`);
+        }
+      }
+
+      if (summary.length > 0) {
+        const isPartial = !gotPlace || (isJapan && gsiAlt === null);
+        statusEl.className = isPartial ? "status-msg warn" : "status-msg";
+        statusEl.textContent = isPartial ? t.geoPartial(summary.join(" / ")) : t.geoOk(summary.join(" / "));
+        undoBtn.style.display = "inline-block";
+      } else {
+        statusEl.className = "status-msg err";
+        statusEl.textContent = t.geoFail;
+      }
+    } catch (err) {
+      statusEl.className = "status-msg err";
+      statusEl.textContent = t.geoFail;
+    } finally {
+      geoFetching = false;
+      btn.disabled = false;
+      btn.textContent = I18N[currentLang].geoBtn;
+    }
+  }
+
+  function undoGeoFill() {
+    if (!lastGeoBackup) return;
+    document.getElementById("loc-region").value = lastGeoBackup.region;
+    document.getElementById("loc-detail").value = lastGeoBackup.detail;
+    document.getElementById("loc-local").value = lastGeoBackup.local;
+    document.getElementById("alt").value = lastGeoBackup.alt;
+    document.getElementById("geo-undo-btn").style.display = "none";
+    const statusEl = document.getElementById("geo-status");
+    statusEl.className = "status-msg";
+    statusEl.textContent = I18N[currentLang].geoUndoOk;
+    lastGeoBackup = null;
+  }
+
+  function toDMS(deg, isLat) {
+    const dir = isLat ? (deg >= 0 ? "N" : "S") : (deg >= 0 ? "E" : "W");
+    const abs = Math.abs(deg);
+    const d = Math.floor(abs);
+    const minF = (abs - d) * 60;
+    const m = Math.floor(minF);
+    const s = ((minF - m) * 60).toFixed(1);
+    return `${d}°${String(m).padStart(2, "0")}'${String(s).padStart(4, "0")}"${dir}`;
+  }
+
+  function formatCoord(latStr, lngStr, fmt) {
+    if (fmt === "none") return "";
+    const lat = parseFloat(latStr);
+    const lng = parseFloat(lngStr);
+    if (isNaN(lat) || isNaN(lng)) return "";
+    if (fmt === "dec3") return `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
+    if (fmt === "dec4") return `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+    if (fmt === "dms") return `${toDMS(lat, true)} ${toDMS(lng, false)}`;
+    return "";
+  }
+
+  function formatAlt(altStr) {
+    const s = String(altStr || "").trim().replace(/[mMｍ]$/, "");
+    return s ? `alt. ${s}m` : "";
+  }
+
+  function buildLines(entry, coordFmt, altFmt, showLocal) {
+    const doStrip = document.getElementById("strip-macrons") && document.getElementById("strip-macrons").checked;
+    const norm = (s) => (doStrip ? stripMacrons(s) : s);
+    const lines = [];
+    if (showLocal && entry.local) lines.push(entry.local);
+    if (entry.region) lines.push(norm(entry.region));
+    if (entry.detail) lines.push(norm(entry.detail));
+
+    const coord = formatCoord(entry.lat, entry.lng, coordFmt);
+    const altText = altFmt === "none" ? "" : formatAlt(entry.alt);
+    if (altFmt === "inline") {
+      if (coord && altText) lines.push(`${coord} (${altText})`);
+      else if (coord) lines.push(coord);
+      else if (altText) lines.push(altText);
+    } else {
+      if (coord) lines.push(coord);
+      if (altText) lines.push(altText);
+    }
+
+    const dText = resolveEntryDate(entry);
+    if (dText) lines.push(dText);
+    if (entry.collector) lines.push(entry.collector);
+    return lines;
+  }
+
+  function submitEntry() {
+    const t = I18N[currentLang];
+    const errEl = document.getElementById("form-error");
+    errEl.textContent = "";
+
+    const region = document.getElementById("loc-region").value.trim();
+    const detail = document.getElementById("loc-detail").value.trim();
+    const local = document.getElementById("loc-local").value.trim();
+    const lat = document.getElementById("lat").value.trim();
+    const lng = document.getElementById("lng").value.trim();
+    const alt = document.getElementById("alt").value.trim();
+    const dateISO = document.getElementById("date-input").value.trim();
+    const dateText = document.getElementById("date-text").value.trim();
+    const collector = document.getElementById("collector").value.trim();
+    const qty = Math.max(1, parseInt(document.getElementById("qty").value, 10) || 1);
+
+    if (!region && !detail && !local && !lat && !lng && !dateText && !collector) {
+      errEl.textContent = t.emptyEntryErr;
+      return;
+    }
+
+    if (collector) {
+      defaultCollector = collector;
+      saveSettings();
+    }
+
+    const autoFormatted = dateISO ? formatDateISO(dateISO) : "";
+    const entryObj = {
+      region, detail, local, lat, lng, alt,
+      dateISO: dateISO || "",
+      dateCustom: (dateText && dateText !== autoFormatted) ? dateText : "",
+      collector, qty
+    };
+
+    if (editingIdx >= 0 && editingIdx < entries.length) {
+      entries[editingIdx] = entryObj;
+      editingIdx = -1;
+      updateFormModeUI();
+    } else {
+      entries.push(entryObj);
+    }
+
+    saveEntries();
+    renderAll();
+  }
+
+  function startEdit(idx) {
+    const e = entries[idx];
+    if (!e) return;
+    editingIdx = idx;
+    document.getElementById("loc-region").value = e.region || "";
+    document.getElementById("loc-detail").value = e.detail || "";
+    document.getElementById("loc-local").value = e.local || "";
+    document.getElementById("lat").value = e.lat || "";
+    document.getElementById("lng").value = e.lng || "";
+    document.getElementById("alt").value = e.alt || "";
+    document.getElementById("date-input").value = e.dateISO || "";
+    document.getElementById("date-text").value = resolveEntryDate(e);
+    dateIsCustom = Boolean(e.dateCustom);
+    document.getElementById("collector").value = e.collector || "";
+    document.getElementById("qty").value = e.qty || 1;
+    document.getElementById("form-error").textContent = "";
+    updateFormModeUI();
+    renderQueue();
+    document.getElementById("form-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function cancelEdit() {
+    editingIdx = -1;
+    document.getElementById("form-error").textContent = "";
+    updateFormModeUI();
+    renderQueue();
+  }
+
+  function duplicateEntry(idx) {
+    const e = entries[idx];
+    if (!e) return;
+    const copy = JSON.parse(JSON.stringify(e));
+    entries.splice(idx + 1, 0, copy);
+    if (editingIdx > idx) editingIdx++;
+    saveEntries();
+    renderAll();
+  }
+
+  function moveEntry(idx, delta) {
+    const target = idx + delta;
+    if (target < 0 || target >= entries.length) return;
+    const tmp = entries[idx];
+    entries[idx] = entries[target];
+    entries[target] = tmp;
+    if (editingIdx === idx) editingIdx = target;
+    else if (editingIdx === target) editingIdx = idx;
+    saveEntries();
+    renderAll();
+  }
+
+  function updateQty(idx, val) {
+    entries[idx].qty = Math.max(1, parseInt(val, 10) || 1);
+    saveEntries();
+    renderPreview();
+    updateTotal();
+  }
+
+  function removeEntry(idx) {
+    entries.splice(idx, 1);
+    if (editingIdx === idx) {
+      editingIdx = -1;
+      updateFormModeUI();
+    } else if (editingIdx > idx) {
+      editingIdx--;
+      updateFormModeUI();
+    }
+    saveEntries();
+    renderAll();
+  }
+
+  function clearAll() {
+    if (!confirm(I18N[currentLang].confirmClear)) return;
+    entries = [];
+    editingIdx = -1;
+    updateFormModeUI();
+    saveEntries();
+    renderAll();
+  }
+
+  function loadSampleData() {
+    editingIdx = -1;
+    updateFormModeUI();
+    entries = [
+      {
+        region: "[JAPAN: Tokyo Met.]",
+        detail: "Taito-ku, Ueno Park",
+        local: "東京都台東区上野公園",
+        lat: "35.715", lng: "139.774", alt: "20",
+        dateISO: "2026-05-10", dateCustom: "",
+        collector: "T. Yamada leg.",
+        qty: 16
+      },
+      {
+        region: "[TAIWAN: Taipei City]",
+        detail: "Beitou Dist., Yangmingshan",
+        local: "臺北市北投區陽明山",
+        lat: "25.172", lng: "121.539", alt: "450",
+        dateISO: "2026-06-14", dateCustom: "",
+        collector: "T. Yamada leg.",
+        qty: 12
+      },
+      {
+        region: "[MALAYSIA: Pahang / Perak]",
+        detail: "Cameron Highlands, 19 Mile",
+        local: "",
+        lat: "4.364", lng: "101.341", alt: "600",
+        dateISO: "2026-07-22", dateCustom: "",
+        collector: "T. Yamada leg.",
+        qty: 8
+      }
+    ];
+    saveEntries();
+    renderAll();
+  }
+
+  function exportJson() {
+    const blob = new Blob([JSON.stringify({ version: 4, entries }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "specimen_labels_backup.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function importJson(file) {
+    if (!file) return;
+    const t = I18N[currentLang];
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target.result);
+        const list = Array.isArray(data) ? data : (Array.isArray(data.entries) ? data.entries : null);
+        if (!list) throw new Error("Invalid format");
+        entries = list;
+        editingIdx = -1;
+        updateFormModeUI();
+        saveEntries();
+        renderAll();
+        alert(t.importOk(entries.length));
+      } catch (err) {
+        alert(t.importErr);
+      }
+      document.getElementById("json-input").value = "";
+    };
+    reader.readAsText(file);
+  }
+
+  function updateTotal() {
+    const total = entries.reduce((sum, e) => sum + (e.qty || 0), 0);
+    document.getElementById("t-sec2").textContent = I18N[currentLang].sec2(total);
+  }
+
+  function renderQueue() {
+    const t = I18N[currentLang];
+    const list = document.getElementById("queue-list");
+    list.innerHTML = "";
+    const coordFmt = document.getElementById("coord-fmt").value;
+    const altFmt = document.getElementById("alt-fmt").value;
+    const showLocal = document.getElementById("show-local").checked;
+
+    if (entries.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "queue-empty";
+      empty.textContent = t.queueEmpty;
+      list.appendChild(empty);
+      updateTotal();
+      return;
+    }
+
+    entries.forEach((e, idx) => {
+      const div = document.createElement("div");
+      div.className = "queue-item" + (idx === editingIdx ? " is-editing" : "");
+      const lines = buildLines(e, coordFmt, altFmt, showLocal);
+      div.innerHTML = `
+        <div class="queue-top">
+          <div class="meta">${lines.map(escapeHtml).join("<br>")}</div>
+          <div class="queue-qty">
+            <input type="number" min="1" max="1000" value="${e.qty}" onchange="updateQty(${idx}, this.value)">
+            <span style="font-size:0.78rem;">${t.unitQty}</span>
+          </div>
+        </div>
+        <div class="queue-actions">
+          <button class="sm" onclick="moveEntry(${idx}, -1)" ${idx === 0 ? "disabled" : ""}>↑</button>
+          <button class="sm" onclick="moveEntry(${idx}, 1)" ${idx === entries.length - 1 ? "disabled" : ""}>↓</button>
+          <button class="sm" onclick="startEdit(${idx})">${t.editBtn}</button>
+          <button class="sm" onclick="duplicateEntry(${idx})">${t.dupBtn}</button>
+          <button class="sm danger" onclick="removeEntry(${idx})">${t.delBtn}</button>
+        </div>
+      `;
+      list.appendChild(div);
+    });
+    updateTotal();
+  }
+
+  function syncZoomStageSize() {
+    const val = parseInt(document.getElementById("zoom-slider").value, 10) || 90;
+    const scale = val / 100;
+    const scaler = document.getElementById("pages-scaler");
+    const stage = document.getElementById("zoom-stage");
+    const container = document.getElementById("pages-container");
+    scaler.style.transform = `scale(${scale})`;
+    const w = container.offsetWidth;
+    const h = container.offsetHeight;
+    if (w > 0 && h > 0) {
+      stage.style.width = `${Math.ceil(w * scale)}px`;
+      stage.style.height = `${Math.ceil(h * scale)}px`;
+    }
+  }
+
+  function applyZoom() {
+    const val = parseInt(document.getElementById("zoom-slider").value, 10) || 90;
+    document.getElementById("zoom-val").textContent = `${val}%`;
+    syncZoomStageSize();
+    saveSettings();
+  }
+
+  function fitPreviewZoom() {
+    const vp = document.getElementById("preview-viewport");
+    const firstSheet = document.querySelector(".sheet-page");
+    if (!vp || !firstSheet) return;
+    const availW = Math.max(100, vp.clientWidth - 28);
+    const availH = Math.max(100, vp.clientHeight - 36);
+    const sw = firstSheet.offsetWidth;
+    const sh = firstSheet.offsetHeight;
+    if (!sw || !sh) return;
+    const rawPct = Math.min(availW / sw, availH / sh) * 100;
+    const clamped = Math.max(40, Math.min(200, Math.floor(rawPct / 5) * 5));
+    document.getElementById("zoom-slider").value = clamped;
+    applyZoom();
+  }
+
+  function renderPreview() {
+    const t = I18N[currentLang];
+    const paperKey = document.getElementById("paper-size").value;
+    const paper = PAPERS[paperKey] || PAPERS.a4;
+    const coordFmt = document.getElementById("coord-fmt").value;
+    const altFmt = document.getElementById("alt-fmt").value;
+    const showLocal = document.getElementById("show-local").checked;
+    const autoFit = document.getElementById("auto-fit").checked;
+    const borderOpt = document.getElementById("border-opt").value;
+    const lblW = Math.max(10, parseFloat(document.getElementById("lbl-w").value) || 22);
+    const lblH = Math.max(5, parseFloat(document.getElementById("lbl-h").value) || 11.5);
+    const fontSz = Math.max(2.5, parseFloat(document.getElementById("font-sz").value) || 4.0);
+    const gap = Math.max(0, parseFloat(document.getElementById("lbl-gap").value) || 0);
+    const pad = Math.max(2, parseFloat(document.getElementById("page-pad").value) || paper.defaultPad);
+    const skipCells = Math.max(0, parseInt(document.getElementById("skip-cells").value, 10) || 0);
+
+    const availW = paper.w - pad * 2;
+    const availH = paper.h - pad * 2;
+    const cols = Math.max(1, Math.floor((availW + gap) / (lblW + gap)));
+    const rows = Math.max(1, Math.floor((availH + gap) / (lblH + gap)));
+    const perPage = cols * rows;
+
+    const cells = [];
+    for (let s = 0; s < skipCells; s++) cells.push({ skip: true });
+    let realCount = 0;
+    entries.forEach(e => {
+      const lines = buildLines(e, coordFmt, altFmt, showLocal);
+      const q = Math.max(1, e.qty || 1);
+      for (let i = 0; i < q; i++) {
+        cells.push({ skip: false, lines });
+        realCount++;
+      }
+    });
+
+    const pagesContainer = document.getElementById("pages-container");
+    pagesContainer.innerHTML = "";
+    const pageCount = Math.max(1, Math.ceil(cells.length / perPage));
+
+    document.getElementById("sheet-info").textContent =
+      t.sheetInfo(paper.name, cols, rows, perPage, realCount, skipCells, pageCount);
+    document.getElementById("t-print-tip").textContent = t.printTip(paper.name);
+
+    const isCornerMarks = borderOpt === "corners";
+    const cssBorder = isCornerMarks ? "none" : borderOpt;
+
+    for (let p = 0; p < pageCount; p++) {
+      const sheet = document.createElement("div");
+      sheet.className = "sheet-page";
+      sheet.style.setProperty("--paper-w", `${paper.w}mm`);
+      sheet.style.setProperty("--paper-h", `${paper.h}mm`);
+      sheet.style.setProperty("--page-pad-x", `${pad}mm`);
+      sheet.style.setProperty("--page-pad-y", `${pad}mm`);
+      sheet.style.setProperty("--cols", cols);
+      sheet.style.setProperty("--lbl-w", `${lblW}mm`);
+      sheet.style.setProperty("--lbl-h", `${lblH}mm`);
+      sheet.style.setProperty("--lbl-gap", `${gap}mm`);
+      sheet.style.setProperty("--font-sz", `${fontSz}pt`);
+      sheet.style.setProperty("--lbl-border", cssBorder);
+
+      cells.slice(p * perPage, (p + 1) * perPage).forEach(item => {
+        const cell = document.createElement("div");
+        if (item.skip) {
+          cell.className = "label-cell is-skip";
+          cell.textContent = "SKIP";
+        } else {
+          cell.className = "label-cell" + (isCornerMarks ? " corner-marks" : "");
+          const hi = document.createElement("div");
+          hi.className = "label-hi";
+          hi.innerHTML = item.lines
+            .map(l => `<div class="ln-wrap"><span class="ln">${escapeHtml(l)}</span></div>`)
+            .join("");
+          cell.appendChild(hi);
+        }
+        sheet.appendChild(cell);
+      });
+      pagesContainer.appendChild(sheet);
+    }
+
+    requestAnimationFrame(() => {
+      runAutoFitCheck(autoFit);
+      syncZoomStageSize();
+    });
+  }
+
+  function runAutoFitCheck(autoFit) {
+    const t = I18N[currentLang];
+    const banner = document.getElementById("overflow-banner");
+    const hiNodes = document.querySelectorAll(".label-hi");
+    let tightCount = 0;
+    const cache = new Map();
+
+    hiNodes.forEach(hi => {
+      const cell = hi.parentElement;
+      const spans = hi.querySelectorAll(".ln");
+      const key = Array.from(spans).map(s => s.textContent).join("\n");
+      let res = cache.get(key);
+
+      if (!res) {
+        const cs = getComputedStyle(hi);
+        const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+        const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+        const availW = hi.clientWidth - padX - 2;
+        const availH = hi.clientHeight - padY - 2;
+        const lineScales = [];
+        let minScaleX = 1;
+        let totalH = 0;
+
+        spans.forEach(sp => {
+          const w = sp.scrollWidth;
+          const h = sp.offsetHeight;
+          totalH += h;
+          let sx = 1;
+          if (w > availW && availW > 0) {
+            sx = availW / w;
+          }
+          lineScales.push(sx);
+          if (sx < minScaleX) minScaleX = sx;
+        });
+
+        let scaleY = 1;
+        if (totalH > availH && availH > 0) {
+          scaleY = availH / totalH;
+        }
+        const isTight = autoFit
+          ? (minScaleX < 0.65 || scaleY < 0.72)
+          : (minScaleX < 0.99 || scaleY < 0.99);
+
+        res = { lineScales, scaleY, isTight };
+        cache.set(key, res);
+      }
+
+      if (autoFit) {
+        spans.forEach((sp, i) => {
+          const sx = Math.max(0.5, Math.min(1, res.lineScales[i] || 1));
+          sp.style.transform = sx < 0.995 ? `scaleX(${sx.toFixed(3)})` : "";
+        });
+        const sy = Math.max(0.55, Math.min(1, res.scaleY));
+        hi.style.transform = `translate(-50%, -50%) scale(${(0.25 * sy).toFixed(4)})`;
+      } else {
+        spans.forEach(sp => { sp.style.transform = ""; });
+        hi.style.transform = "translate(-50%, -50%) scale(0.25)";
+      }
+
+      if (res.isTight) {
+        cell.classList.add("is-tight");
+        tightCount++;
+      } else {
+        cell.classList.remove("is-tight");
+      }
+    });
+
+    if (tightCount > 0) {
+      banner.textContent = t.overflowWarn(tightCount);
+      banner.classList.add("show");
+    } else {
+      banner.classList.remove("show");
+    }
+  }
+
+  function renderAll() {
+    renderQueue();
+    renderPreview();
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, s => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[s]));
+  }
+
+  window.addEventListener("resize", syncZoomStageSize);
+
+  loadPersistedState();
+  applyPaperStyle();
+  applyFontPreset();
+  if (entries.length === 0) {
+    loadSampleData();
+  }
+  setLang(currentLang);
+  applyZoom();
+
+  if (document.fonts && document.fonts.ready) {
+    const remeasureAfterFonts = () => {
+      const autoFit = document.getElementById("auto-fit").checked;
+      runAutoFitCheck(autoFit);
+      syncZoomStageSize();
+    };
+    document.fonts.ready.then(remeasureAfterFonts);
+    if (typeof document.fonts.addEventListener === "function") {
+      document.fonts.addEventListener("loadingdone", remeasureAfterFonts);
+    }
+  }
+</script>
+<footer class="site-footer no-print">
+  <div>Insect Specimen Label Maker v4.4 — Tinos (Apache 2.0) / BIZ UDPMincho (SIL OFL) · GSI DEM &amp; OpenStreetMap</div>
+  <div style="display:flex; gap:14px;">
+    <a href="./guide.html">使い方ガイド</a>
+    <a href="./privacy.html">プライバシーポリシー</a>
+  </div>
+</footer>
+</body>
+</html>
