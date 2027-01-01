@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Insect Specimen Label Maker / 昆虫標本ラベル作成ツール</title>
+<title>ラベル作るくん / Mr. Labeler — 昆虫標本ラベル作成ツール</title>
+<link rel="icon" type="image/png" href="./icon.png">
+<link rel="apple-touch-icon" href="./icon.png">
+<meta name="theme-color" content="#1f4e5f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPMincho:wght@400;700&family=Tinos:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -51,6 +54,19 @@
     gap: 10px;
     box-shadow: 0 1px 4px rgba(0,0,0,0.12);
     z-index: 10;
+  }
+  .header-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+    object-fit: cover;
   }
   header h1 {
     margin: 0;
@@ -179,29 +195,36 @@
   @media (max-width: 1020px) {
     html, body {
       height: auto;
-      overflow: auto;
+      overflow-x: hidden;
+      overflow-y: auto;
     }
     body {
       display: block;
     }
     .container {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       height: auto;
       overflow: visible;
+      padding: 10px 10px;
     }
     .left-col {
       height: auto;
+      min-width: 0;
+      max-width: 100%;
       overflow: visible;
       padding-right: 0;
     }
     .preview-wrap {
       height: auto !important;
-      overflow: visible !important;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden !important;
     }
     .preview-viewport {
       overflow: auto !important;
       max-height: 75vh;
+      max-width: 100%;
     }
   }
 
@@ -668,9 +691,12 @@
 <body>
 
 <header class="no-print">
-  <div>
-    <h1 id="t-title">昆虫標本ラベル作成ツール</h1>
-    <div class="sub" id="t-sub">写真やURLから座標を読み取り、標本ラベルを自動レイアウトして印刷できます</div>
+  <div class="header-brand">
+    <img src="./icon.png" alt="ラベル作るくん" class="brand-icon">
+    <div>
+      <h1 id="t-title">ラベル作るくん</h1>
+      <div class="sub" id="t-sub">写真やURLから座標を読み取り、昆虫標本ラベルを自動レイアウトして印刷できます</div>
+    </div>
   </div>
   <div class="header-actions">
     <div class="lang-switch">
@@ -983,8 +1009,8 @@
 
   const I18N = {
     ja: {
-      title: "昆虫標本ラベル作成ツール",
-      sub: "写真やURLから座標を読み取り、標本ラベルを自動レイアウトして印刷できます",
+      title: "ラベル作るくん",
+      sub: "写真やURLから座標を読み取り、昆虫標本ラベルを自動レイアウトして印刷できます",
       sampleBtn: "サンプル読込",
       exportBtn: "保存(JSON)",
       importBtn: "読込(JSON)",
@@ -1037,7 +1063,7 @@
       sheetInfo: (paper, c, r, per, total, skip, pages) =>
         `${paper}｜${c}列×${r}行 (${per}枚/頁)｜スキップ:${skip}｜ラベル:${total}枚（全${pages}頁）`,
       printTip: (paper) =>
-        `印刷ダイアログで用紙サイズを「${paper}」、倍率「100%（実際のサイズ）」、余白「なし」に設定してください。`,
+        `印刷ダイアログで用紙サイズを「${paper}」、倍率「100%（実際のサイズ）」、余白「なし」に設定してください（スマホは一度PDF保存してから印刷するとズレにくくなります）。`,
       overflowWarn: (n) =>
         `注意：文字が過密なラベルが ${n} 枚あります（赤枠表示・印刷時は消えます）。ラベル幅/高さを広げるか基準フォントを下げてください。`,
       confirmClear: "印刷リストをすべて消去しますか？",
@@ -1065,8 +1091,8 @@
       geoUndoOk: "自動取得前の入力内容に戻しました。"
     },
     en: {
-      title: "Insect Specimen Label Maker",
-      sub: "Extract coordinates from photos or URLs to auto-layout and print specimen labels",
+      title: "Mr. Labeler",
+      sub: "Extract coordinates from photos or URLs to auto-layout and print insect specimen labels",
       sampleBtn: "Load Sample",
       exportBtn: "Export JSON",
       importBtn: "Import JSON",
@@ -1119,7 +1145,7 @@
       sheetInfo: (paper, c, r, per, total, skip, pages) =>
         `${paper} | ${c}×${r} (${per}/page) | Skip:${skip} | Labels:${total} (${pages} page${pages>1?"s":""})`,
       printTip: (paper) =>
-        `In the print dialog, set Paper Size to '${paper}', Scale to '100% / Actual size', and Margins to 'None'.`,
+        `In the print dialog, set Paper Size to '${paper}', Scale to '100% / Actual size', and Margins to 'None' (on mobile, saving as PDF first is recommended).`,
       overflowWarn: (n) =>
         `Warning: ${n} label(s) are tightly compressed (red outline in preview only). Increase label size or lower base font.`,
       confirmClear: "Clear all items in the print queue?",
@@ -2202,12 +2228,13 @@
     const vp = document.getElementById("preview-viewport");
     const firstSheet = document.querySelector(".sheet-page");
     if (!vp || !firstSheet) return;
-    const availW = Math.max(100, vp.clientWidth - 28);
+    const availW = Math.max(100, vp.clientWidth - 24);
     const availH = Math.max(100, vp.clientHeight - 36);
     const sw = firstSheet.offsetWidth;
     const sh = firstSheet.offsetHeight;
     if (!sw || !sh) return;
-    const rawPct = Math.min(availW / sw, availH / sh) * 100;
+    const isMobile = window.innerWidth <= 1020;
+    const rawPct = (isMobile ? (availW / sw) : Math.min(availW / sw, availH / sh)) * 100;
     const clamped = Math.max(40, Math.min(200, Math.floor(rawPct / 5) * 5));
     document.getElementById("zoom-slider").value = clamped;
     applyZoom();
@@ -2393,6 +2420,9 @@
   }
   setLang(currentLang);
   applyZoom();
+  if (window.innerWidth <= 1020) {
+    requestAnimationFrame(() => fitPreviewZoom());
+  }
 
   if (document.fonts && document.fonts.ready) {
     const remeasureAfterFonts = () => {
@@ -2407,7 +2437,7 @@
   }
 </script>
 <footer class="site-footer no-print">
-  <div>Insect Specimen Label Maker v4.4 — Tinos (Apache 2.0) / BIZ UDPMincho (SIL OFL) · GSI DEM &amp; OpenStreetMap</div>
+  <div>ラベル作るくん / Mr. Labeler — Tinos (Apache 2.0) / BIZ UDPMincho (SIL OFL) · GSI DEM &amp; OpenStreetMap</div>
   <div style="display:flex; gap:14px;">
     <a href="./guide.html">使い方ガイド</a>
     <a href="./privacy.html">プライバシーポリシー</a>
