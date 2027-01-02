@@ -1,18 +1,21 @@
 {
-  "name": "ラベル作るくん / Mr. Labeler",
-  "short_name": "ラベル作るくん",
-  "description": "写真やURLから座標を読み取り、昆虫標本ラベルを自動レイアウトして印刷できるWebアプリ",
-  "start_url": "./index.html",
-  "scope": "./",
+  "name": "ミスターラベラー / Mr. Labeler",
+  "short_name": "ミスターラベラー",
+  "description": "昆虫標本・生物標本向けの採集データラベル作成・自動面付け印刷Webアプリ",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#f3f5f8",
   "theme_color": "#1f4e5f",
   "icons": [
     {
       "src": "./icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon.png",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "type": "image/png"
     }
   ]
 }

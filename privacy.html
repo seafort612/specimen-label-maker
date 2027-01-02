@@ -3,46 +3,178 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>プライバシーポリシー — 昆虫標本ラベル作成ツール</title>
+<title>プライバシーポリシー — ミスターラベラー / Mr. Labeler</title>
+<link rel="icon" type="image/png" href="./icon.png">
+<link rel="apple-touch-icon" href="./icon.png">
+<meta name="theme-color" content="#1f4e5f">
 <style>
-  body { margin:0; font-family:"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; background:#f3f5f8; color:#1f2937; line-height:1.7; }
-  header { background:#1f4e5f; color:#fff; padding:14px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
-  header a { color:#e0f2fe; text-decoration:none; font-weight:600; font-size:0.9rem; }
-  main { max-width:860px; margin:24px auto; background:#fff; border:1px solid #d1d5db; border-radius:8px; padding:28px; }
-  h1 { margin:0 0 12px; font-size:1.5rem; color:#1f4e5f; }
-  h2 { margin:24px 0 8px; font-size:1.12rem; color:#1f4e5f; border-bottom:1px solid #e5e7eb; padding-bottom:4px; }
-  code { background:#f1f5f9; padding:1px 5px; border-radius:4px; }
+  :root {
+    --primary: #1f4e5f;
+    --bg: #f3f5f8;
+    --panel: #ffffff;
+    --text: #1f2937;
+    --muted: #5b6472;
+    --border: #d1d5db;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+  }
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 14px 20px;
+  }
+  .header-inner {
+    max-width: 920px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand img {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+  header a.back-link {
+    color: #fff;
+    text-decoration: none;
+    border: 1px solid rgba(255,255,255,0.45);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  header a.back-link:hover {
+    background: rgba(255,255,255,0.14);
+  }
+  main {
+    max-width: 920px;
+    margin: 22px auto;
+    padding: 0 16px 36px;
+  }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 1.1rem;
+    color: var(--primary);
+    border-bottom: 1px solid #e5e7eb;
+    padding-bottom: 6px;
+  }
+  p { margin: 0 0 10px; }
+  ul { margin: 6px 0 12px; padding-left: 1.5em; }
+  li { margin-bottom: 4px; }
+  a { color: var(--primary); }
+  footer {
+    max-width: 920px;
+    margin: 0 auto 32px;
+    padding: 0 16px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
+  footer a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
+
 <header>
-  <strong>昆虫標本ラベル作成ツール — プライバシーポリシー</strong>
-  <div style="display:flex; gap:16px;">
-    <a href="./index.html">← ラベル作成画面へ戻る</a>
-    <a href="./guide.html">使い方ガイド</a>
+  <div class="header-inner">
+    <div class="brand">
+      <img src="./icon.png" alt="ミスターラベラー">
+      <h1>プライバシーポリシー — ミスターラベラー（Mr. Labeler）</h1>
+    </div>
+    <a class="back-link" href="./index.html">← アプリに戻る</a>
   </div>
 </header>
+
 <main>
-  <h1>プライバシーポリシー</h1>
-  <p><strong>昆虫標本ラベル作成ツール</strong>（以下「当ツール」）は、利用者のプライバシーを尊重し、情報の取り扱いに配慮します。</p>
+  <section>
+    <h2>1. 個人情報の取り扱いとデータ保存</h2>
+    <p>
+      「ミスターラベラー（Mr. Labeler）」（以下「当サイト」）では、ユーザーが入力した採集データ・印刷リスト・設定情報をお使いのブラウザ内（<code>localStorage</code>）にのみ保存します。当サイトの運営者がこれらのデータをサーバーへ収集・保存することはありません。
+    </p>
+  </section>
 
-  <h2>1. 写真データ（EXIF）の取り扱い</h2>
-  <p>読み込んだJPEG写真のEXIF解析（緯度・経度・標高・撮影日時）は端末内でのみ実行され、画像ファイルが外部サーバーへ送信・保存されることはありません。</p>
+  <section>
+    <h2>2. 写真（JPEG）のEXIF解析と位置情報</h2>
+    <p>
+      当サイトの写真読込機能は、お使いの端末のブラウザ内でのみJPEGファイルのEXIFメタデータ（撮影日時・GPS座標・標高）を解析します。選択された写真ファイルが外部サーバーへアップロードされることはありません。
+    </p>
+    <p>
+      また、「現在地を取得」機能はGeolocation APIを利用して端末から位置情報を取得しますが、取得した座標も入力欄への反映にのみ使用されます。
+    </p>
+  </section>
 
-  <h2>2. データの保存</h2>
-  <p>採集データやレイアウト設定はブラウザの <code>localStorage</code> に保存されます。開発者がこれらを収集・閲覧することはありません。</p>
+  <section>
+    <h2>3. 外部APIの利用について</h2>
+    <p>
+      ユーザーが「座標から地名・標高を取得（参考入力）」を実行した場合に限り、入力された緯度・経度が以下の外部サービスへ送信されます。
+    </p>
+    <ul>
+      <li><strong>国土地理院 標高API</strong>（<code>cyberjapandata2.gsi.go.jp</code>）：日本国内の標高取得</li>
+      <li><strong>OpenStreetMap Nominatim</strong>（<code>nominatim.openstreetmap.org</code>）：地名の逆ジオコーディング</li>
+    </ul>
+  </section>
 
-  <h2>3. 外部APIへの通信（任意機能）</h2>
-  <p>利用者が「座標から地名・標高を取得（参考入力）」を押した場合に限り、緯度・経度が OpenStreetMap（Nominatim API）および国土地理院（標高API）へ送信されます。</p>
+  <section>
+    <h2>4. 広告配信について（Google AdSense）</h2>
+    <p>
+      当サイトでは、第三者配信の広告サービス（Google AdSense）を利用する場合があります。広告配信事業者は、ユーザーの興味に応じた広告を表示するために Cookie を使用することがあります。
+    </p>
+    <p>
+      Cookie を無効にする設定および Google AdSense に関する詳細は、<a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer">Google の広告 – ポリシーと規約</a>をご確認ください。
+    </p>
+  </section>
 
-  <h2>4. フォント配信・広告</h2>
-  <p>フォント配信に Google Fonts（Tinos / BIZ UDPMincho）を利用します。運営維持のため、今後 Google AdSense 等の第三者配信広告を導入する場合があり、Cookie 等が使用されることがあります。</p>
+  <section>
+    <h2>5. 免責事項</h2>
+    <p>
+      当サイトが提供する地名・標高などの参考情報や印刷レイアウトの正確性には努めておりますが、その完全性を保証するものではありません。当サイトの利用により生じたいかなる損害についても責任を負いかねます。
+    </p>
+  </section>
 
-  <h2>5. 免責事項</h2>
-  <p>取得した地名・標高は参考値です。最終確認や希少種産地の管理は利用者の責任で行ってください。</p>
-
-  <h2>6. お問い合わせ</h2>
-  <p>運営者：seafort612／ 連絡先：[seafort612@gmail.com]（制定日：2027年1月1日）</p>
+  <section>
+    <h2>6. 改定</h2>
+    <p>本ポリシーは必要に応じて予告なく改定することがあります。</p>
+    <p style="color:#5b6472; font-size:0.9rem;">最終更新日：2027-01-02</p>
+  </section>
 </main>
+
+<footer>
+  <div>ミスターラベラー / Mr. Labeler</div>
+  <div style="display:flex; gap:14px;">
+    <a href="./index.html">アプリ本体</a>
+    <a href="./guide.html">使い方ガイド</a>
+  </div>
+</footer>
 </body>
 </html>
