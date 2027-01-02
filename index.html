@@ -598,6 +598,10 @@
     overflow: hidden;
     background: #fff;
     color: #000;
+    overflow: hidden;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    contain: layout paint;
   }
   .label-cell.corner-marks {
     border: none;
@@ -643,6 +647,8 @@
     font-size: calc(var(--font-sz, 4.0pt) * 4);
     line-height: 1.18;
     color: #000;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
   .label-hi .ln-wrap {
     width: 100%;
