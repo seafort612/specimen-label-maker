@@ -3,70 +3,287 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>使い方ガイド — 昆虫標本ラベル作成ツール</title>
+<title>使い方ガイド — ラベル作るくん / Mr. Labeler</title>
+<link rel="icon" type="image/png" href="./icon.png">
+<link rel="apple-touch-icon" href="./icon.png">
+<meta name="theme-color" content="#1f4e5f">
 <style>
-  body { margin:0; font-family:"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; background:#f3f5f8; color:#1f2937; line-height:1.7; }
-  header { background:#1f4e5f; color:#fff; padding:14px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
-  header a { color:#e0f2fe; text-decoration:none; font-weight:600; font-size:0.9rem; }
-  main { max-width:860px; margin:24px auto; background:#fff; border:1px solid #d1d5db; border-radius:8px; padding:28px; }
-  h1 { margin:0 0 12px; font-size:1.5rem; color:#1f4e5f; }
-  h2 { margin:24px 0 8px; font-size:1.15rem; color:#1f4e5f; border-bottom:1px solid #e5e7eb; padding-bottom:4px; }
-  .callout { background:#f0f9ff; border-left:4px solid #0284c7; padding:12px 16px; border-radius:4px; margin:12px 0; font-size:0.93rem; }
-  code { background:#f1f5f9; padding:1px 5px; border-radius:4px; }
+  :root {
+    --primary: #1f4e5f;
+    --bg: #f3f5f8;
+    --panel: #ffffff;
+    --text: #1f2937;
+    --muted: #5b6472;
+    --border: #d1d5db;
+    --accent-bg: #f0f9ff;
+    --accent-border: #bae6fd;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+  }
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 14px 20px;
+  }
+  .header-inner {
+    max-width: 920px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand img {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+  header a.back-link {
+    color: #fff;
+    text-decoration: none;
+    border: 1px solid rgba(255,255,255,0.45);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  header a.back-link:hover {
+    background: rgba(255,255,255,0.14);
+  }
+  main {
+    max-width: 920px;
+    margin: 22px auto;
+    padding: 0 16px 36px;
+  }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 1.15rem;
+    color: var(--primary);
+    border-bottom: 1px solid #e5e7eb;
+    padding-bottom: 6px;
+  }
+  h3 {
+    margin: 16px 0 6px;
+    font-size: 1rem;
+    color: #0f172a;
+  }
+  p { margin: 0 0 10px; }
+  ul, ol {
+    margin: 6px 0 12px;
+    padding-left: 1.5em;
+  }
+  li { margin-bottom: 4px; }
+  .callout {
+    background: var(--accent-bg);
+    border: 1px solid var(--accent-border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin: 12px 0;
+    font-size: 0.92rem;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 14px;
+    font-size: 0.9rem;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    text-align: left;
+  }
+  th { background: #f8fafc; color: var(--primary); }
+  details {
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    background: #fafafa;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--primary);
+  }
+  details p { margin: 8px 0 0; font-size: 0.93rem; }
+  footer {
+    max-width: 920px;
+    margin: 0 auto 32px;
+    padding: 0 16px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
+  footer a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
+
 <header>
-  <strong>昆虫標本ラベル作成ツール — 使い方ガイド</strong>
-  <div style="display:flex; gap:16px;">
-    <a href="./index.html">← ラベル作成画面へ戻る</a>
-    <a href="./privacy.html">プライバシーポリシー</a>
+  <div class="header-inner">
+    <div class="brand">
+      <img src="./icon.png" alt="ラベル作るくん">
+      <h1>使い方ガイド — ラベル作るくん（Mr. Labeler）</h1>
+    </div>
+    <a class="back-link" href="./index.html">← アプリに戻る</a>
   </div>
 </header>
+
 <main>
-  <h1>使い方ガイド（v4.4）</h1>
-  <p>ブラウザだけで完結する、昆虫標本・生物標本向けの採集ラベル作成・自動面付けツールです。</p>
+  <section>
+    <h2>概要</h2>
+    <p>
+      <strong>ラベル作るくん（Mr. Labeler）</strong>は、昆虫標本・生物標本向けの採集データラベルを作成し、用紙サイズに合わせて自動面付け・印刷できるWebアプリケーションです。
+      写真（JPEG）のEXIF情報、GoogleマップURLや座標、端末の現在地GPSから緯度・経度・標高・日付を素早く入力でき、ブラウザ内（<code>localStorage</code>）でリスト管理やJSONバックアップが行えます。
+    </p>
+  </section>
 
-  <h2>1. 採集データと座標を入力する</h2>
-  <ul>
-    <li><strong>写真（JPEG）から自動読込</strong>：位置情報付きのJPEG写真を点線枠にドロップ（または選択）すると、緯度・経度・標高・撮影日時のローマ数字変換が入力されます。AndroidでGPSが消える場合は「ファイル」から選択してください。</li>
-    <li><strong>GoogleマップURL・座標の抽出</strong>：GoogleマップのURL（ピン座標 <code>!3d/!4d</code> 優先）、十進法（<code>35.875, 138.492</code>）、度分秒（<code>19°12'58"N 98°55'31"E</code>）を貼り付けて「抽出」を押します。</li>
-    <li><strong>地名・標高の参考入力</strong>：「座標から地名・標高を取得（参考入力）」を押すと、OpenStreetMap（日/英地名）と国土地理院の標高（日本国内）が入力欄に入ります。自動確定はされないため、林道名・峠名などを自由に追記・修正してください。</li>
-  </ul>
+  <section>
+    <h2>基本的な使い方（3ステップ）</h2>
+    <ol>
+      <li><strong>採集データを入力する</strong>：JPEG写真をドロップ／選択するか、GoogleマップURLや座標を貼り付けて「抽出」を押します。野外採集時は「現在地を取得」も便利です。</li>
+      <li><strong>地名・標高を補完する</strong>：緯度・経度が入った状態で「座標から地名・標高を取得（参考入力）」を押すと、日本の標高（国土地理院DEM）や地名（OpenStreetMap）を参考入力できます。</li>
+      <li><strong>印刷リストに追加して出力する</strong>：枚数を指定して「＋ 印刷リストに追加」し、右側のプレビューで用紙サイズ・スキップ数を確認したら「印刷 / PDF保存」を実行します。</li>
+    </ol>
+  </section>
 
-  <h2>2. レイアウト・用紙サイズを調整する</h2>
-  <ul>
-    <li><strong>対応用紙</strong>：A4（210×297mm）、US Letter（215.9×279.4mm）、ハガキ（100×148mm）、A5（148×210mm）。</li>
-    <li><strong>開始位置スキップ</strong>：使いかけの用紙から前回切り取ったマス数を指定して、途中から続きを印刷できます。</li>
-    <li><strong>長音記号の変換</strong>：<code>Ōmachi</code> → <code>Omachi</code> のように長音記号を通常アルファベットへ変換するチェックボックスを備えています（初期ON）。</li>
-    <li><strong>Auto-fit</strong>：はみ出す行を自動縮小し、過密なラベルはプレビュー上で赤枠警告します（印刷時は消えます）。</li>
-  </ul>
+  <section>
+    <h2>主な機能と特徴</h2>
+    <ul>
+      <li><strong>写真EXIF読込（端末内解析）</strong>：JPEGの撮影日時・GPS・標高をブラウザ内で読み取ります。同じ写真を連続で選び直した場合でも再読込できるよう対応しています。</li>
+      <li><strong>「現在地を取得」ボタン</strong>：Geolocation APIで緯度・経度・標高（取得可能な場合）と当日日付を自動入力します。</li>
+      <li><strong>漢字地名補助行の自動入力</strong>：座標取得時の設定により、日本・台湾・中国の漢字地名を補助行へ自動入力できます（韓国は除外）。</li>
+      <li><strong>長音記号変換（ō, ū 等 → o, u 等）</strong>：ローマ字表記のゆれや環境依存文字を避けたい場合に、通常のASCII文字へ変換できます。</li>
+      <li><strong>Auto-fit と赤枠警告</strong>：ラベル枠に収まらない文字を自動縮小し、過密なラベルはプレビュー上で赤枠表示して知らせます（印刷時は非表示）。</li>
+      <li><strong>途中印刷（開始位置スキップ）</strong>：使いかけの用紙に合わせて空白マス数を指定でき、JSONでの保存・読込にも対応しています。</li>
+      <li><strong>PWA対応</strong>：スマホの「ホーム画面に追加」から全画面アプリとして起動でき、キャッシュ済みの画面やオフライン環境でも作業を続けられます。</li>
+    </ul>
+  </section>
 
-  <h2>3. 印刷・PDF保存のコツ</h2>
-  <div class="callout">
-    上部の「印刷 / PDF保存」を押したら、印刷ダイアログで <strong>用紙サイズを一致</strong> させ、<strong>倍率「100%（実際のサイズ）」</strong>、<strong>余白「なし」</strong> に設定してください。
-  </div>
+  <section>
+    <h2>対応用紙とレイアウト調整</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>用紙サイズ</th>
+          <th>寸法</th>
+          <th>主な用途</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>A4</td>
+          <td>210 × 297 mm</td>
+          <td>一般的な家庭用・業務プリンタでの面付け印刷</td>
+        </tr>
+        <tr>
+          <td>US Letter</td>
+          <td>215.9 × 279.4 mm</td>
+          <td>海外規格の用紙・PDF共有</td>
+        </tr>
+        <tr>
+          <td>A5</td>
+          <td>148 × 210 mm</td>
+          <td>小型ラベルの少量印刷・テスト出力</td>
+        </tr>
+        <tr>
+          <td>ハガキ / Postcard</td>
+          <td>100 × 148 mm</td>
+          <td>厚紙・ラベル用紙での試験印刷</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <strong>印刷・PDF保存のコツ：</strong>印刷ダイアログでは用紙サイズをプレビューと一致させ、<strong>倍率「100%（実際のサイズ）」・余白「なし」</strong>に設定してください。スマートフォンから印刷する場合は、一度PDFとして保存してから印刷すると拡大縮小によるズレを防げます。
+    </div>
+  </section>
 
-  <h2>4. バックアップ</h2>
-  <p>入力データと設定はブラウザの <code>localStorage</code> に自動保存されます。別端末への移行や控えには上部の「保存(JSON)」「読込(JSON)」をご利用ください。</p>
-  <section style="margin-top: 2.5em; padding-top: 1.2em; border-top: 1px solid #d1d5db;">
-  <h2>更新履歴</h2>
-  <ul style="line-height: 1.7; padding-left: 1.4em;">
-    <li>
-      <strong>2027-01-01</strong>
-      <ul style="margin-top: 0.3em; padding-left: 1.2em;">
-        <li>PWAに対応しました（スマホの「ホーム画面に追加」から全画面アプリとして起動・オフライン起動が可能）。</li>
-        <li>「現在地を取得」ボタンを追加しました（GPSから緯度・経度・標高・当日日付を自動入力）。</li>
-        <li>写真EXIF読込を改善しました（OSのプライバシー保護で位置情報が0.000になる場合のスキップ・案内表示、および同じ写真の連続選択に対応）。</li>
-        <li>入力フォームに「入力クリア」ボタンを追加しました。</li>
-        <li>アプリ名を「ラベル作るくん（Mr. Labeler）」に変更し、アプリアイコンを追加しました。</li>
-        <li>座標取得時に、日本・台湾・中国の漢字地名を補助行へ自動入力する設定を追加しました。</li>
-        <li>スマホ表示時のレイアウト崩れを修正し、横幅に合わせたプレビュー表示に対応しました。</li>
-        <li>初回公開（GitHub Pages）しました。</li>
-      </ul>
-    </li>
-  </ul>
-</section>
+  <section>
+    <h2>標本ラベルの基本書式メモ</h2>
+    <ul>
+      <li><strong>日付のローマ数字表記</strong>：<code>19, ix, 2020</code> のように月をローマ数字で表すことで、国による月日順の混同を防ぎます。</li>
+      <li><strong>座標の精度</strong>：小数第3位（<code>dec3</code>）で約100m、小数第4位（<code>dec4</code>）で約10mの目安です。保護種やsensitiveな産地では必要に応じて丸めたり非表示（<code>None</code>）を選んだりしてください。</li>
+      <li><strong>採集者名の記憶</strong>：一度入力した採集者名は次回入力時の目安として保存されます。共同採集や委託標本では都度書き換えてください。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>よくある質問（FAQ）</h2>
+    <details>
+      <summary>Androidで写真を選ぶと位置情報が0.000になり読み取れません</summary>
+      <p>
+        AndroidのOS仕様や写真ピッカーのプライバシー保護により、ブラウザ経由で渡される画像からGPS情報が除去・マスクされる場合があります。その際は「現在地を取得」またはGoogleマップURLの抽出をご利用ください。
+      </p>
+    </details>
+    <details>
+      <summary>入力したデータや写真はサーバーにアップロードされますか？</summary>
+      <p>
+        写真EXIFの解析や印刷リストの管理はすべてお使いの端末内で完結します。外部通信が発生するのは「座標から地名・標高を取得」を実行した際（国土地理院API・OpenStreetMap Nominatim）と、フォント・PWAリソースの読み込み時のみです。
+      </p>
+    </details>
+    <details>
+      <summary>独自ドメイン（mr-labeler.com）移行後、旧URLやPWAはどうなりますか？</summary>
+      <p>
+        旧GitHub Pages URLからのアクセスは新URLへ転送される構成を想定していますが、スマホのホーム画面に追加済みのPWAアイコンは一度削除し、<code>https://mr-labeler.com</code> から追加し直すことをおすすめします。
+      </p>
+    </details>
+  </section>
+
+  <section>
+    <h2>更新履歴</h2>
+    <ul style="line-height: 1.7; padding-left: 1.4em;">
+      <li>
+        <strong>2027-01-01</strong>
+        <ul style="margin-top: 0.3em; padding-left: 1.2em;">
+          <li>PWAに対応しました（スマホの「ホーム画面に追加」から全画面アプリとして起動・オフライン起動が可能）。</li>
+          <li>「現在地を取得」ボタンを追加しました（GPSから緯度・経度・標高・当日日付を自動入力）。</li>
+          <li>写真EXIF読込を改善しました（OSのプライバシー保護で位置情報が0.000になる場合のスキップ・案内表示、および同じ写真の連続選択に対応）。</li>
+          <li>入力フォームに「入力クリア」ボタンを追加しました。</li>
+          <li>アプリ名を「ラベル作るくん（Mr. Labeler）」に変更し、アプリアイコンを追加しました。</li>
+          <li>座標取得時に、日本・台湾・中国の漢字地名を補助行へ自動入力する設定を追加しました。</li>
+          <li>スマホ表示時のレイアウト崩れを修正し、横幅に合わせたプレビュー表示に対応しました。</li>
+          <li>初回公開（GitHub Pages）しました。</li>
+        </ul>
+      </li>
+    </ul>
+  </section>
 </main>
+
+<footer>
+  <div>ラベル作るくん / Mr. Labeler — GSI DEM &amp; OpenStreetMap</div>
+  <div style="display:flex; gap:14px;">
+    <a href="./index.html">アプリ本体</a>
+    <a href="./privacy.html">プライバシーポリシー</a>
+  </div>
+</footer>
 </body>
 </html>
