@@ -624,13 +624,7 @@
     font-size: 7pt;
     font-family: sans-serif;
   }
-  .label-cell.is-tight {
-    outline: 0.45mm solid #ef4444;
-    outline-offset: -0.25mm;
-    background: #fff5f5;
-  }
-
-  /* 4x magnified inner box scaled down by 0.25 */
+   /* 4x magnified inner box scaled down by 0.25 */
   .label-hi {
     position: absolute;
     left: 50%;
@@ -715,7 +709,7 @@
       margin: 0 !important;
       height: calc(var(--paper-h, 297mm) - 0.5mm);
     }
-    .label-cell.is-skip {
+   .label-cell.is-skip {
       border-color: transparent !important;
       background: transparent !important;
       color: transparent !important;
@@ -724,7 +718,9 @@
       outline: none !important;
       background: #fff !important;
     }
-    .undo-toast {
+  }
+
+  .undo-toast {
     position: fixed;
     left: 50%;
     bottom: 20px;
@@ -758,7 +754,6 @@
   }
   .undo-toast button:hover { background: #f59e0b; }
   @media print { .undo-toast { display: none !important; } }
-  }
 </style>
 </head>
 <body>
