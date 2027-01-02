@@ -724,6 +724,40 @@
       outline: none !important;
       background: #fff !important;
     }
+    .undo-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%) translateY(20px);
+    background: #1f2937;
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.84rem;
+    z-index: 999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .undo-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+  }
+  .undo-toast button {
+    background: #fbbf24;
+    color: #111827;
+    border: none;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 5px;
+  }
+  .undo-toast button:hover { background: #f59e0b; }
+  @media print { .undo-toast { display: none !important; } }
   }
 </style>
 </head>
@@ -2317,13 +2351,43 @@
     renderAll();
   }
 
+  let clearedEntriesBackup = null;
+  let undoToastTimer = null;
+
+  function showUndoToast() {
+    const toast = document.getElementById("undo-toast");
+    const msg = document.getElementById("undo-toast-msg");
+    const btn = document.getElementById("undo-toast-btn");
+    msg.textContent = currentLang === "ja" ? "印刷リストを全消去しました" : "Print queue cleared";
+    btn.textContent = currentLang === "ja" ? "元に戻す" : "Undo";
+    toast.classList.add("show");
+    clearTimeout(undoToastTimer);
+    undoToastTimer = setTimeout(() => {
+      toast.classList.remove("show");
+      clearedEntriesBackup = null;
+    }, 6000); // 6秒間表示
+  }
+
+  function restoreClearedEntries() {
+    if (!clearedEntriesBackup) return;
+    entries = clearedEntriesBackup;
+    clearedEntriesBackup = null;
+    clearTimeout(undoToastTimer);
+    document.getElementById("undo-toast").classList.remove("show");
+    saveEntries();
+    renderAll();
+  }
+
   function clearAll() {
+    if (entries.length === 0) return;
     if (!confirm(I18N[currentLang].confirmClear)) return;
+    clearedEntriesBackup = JSON.parse(JSON.stringify(entries));
     entries = [];
     editingIdx = -1;
     updateFormModeUI();
     saveEntries();
     renderAll();
+    showUndoToast();
   }
 
   function loadSampleData() {
@@ -2682,6 +2746,10 @@
     <a href="./privacy.html">プライバシーポリシー</a>
   </div>
 </footer>
+  <div id="undo-toast" class="undo-toast no-print" role="status" aria-live="polite">
+  <span id="undo-toast-msg">印刷リストを全消去しました</span>
+  <button type="button" id="undo-toast-btn" onclick="restoreClearedEntries()">元に戻す</button>
+</div>
 <script>
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
