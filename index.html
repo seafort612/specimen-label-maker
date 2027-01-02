@@ -860,8 +860,10 @@
 
     <!-- 3. Paper & Layout Settings -->
     <div class="panel">
-      <h2 id="t-sec3">3. 用紙サイズ・表示・途中印刷設定</h2>
-
+     <h2>
+  <span id="t-sec3">3. 用紙サイズ・表示・途中印刷設定</span>
+  <button type="button" class="sm" id="t-reset-settings-btn" onclick="resetSettingsToDefault()">デフォルトに戻す</button>
+</h2>
       <label class="inline-check">
         <input type="checkbox" id="show-local" checked onchange="onSettingsChange()">
         <span id="t-show-local">補助行（日本語・現地語地名）をラベルに含める</span>
@@ -1084,6 +1086,7 @@
       cancelEditBtn: "キャンセル",
       clearBtn: "全消去",
       resetFormBtn: "入力クリア",
+      resetSettingsBtn: "デフォルトに戻す",
       sec3: "3. 用紙サイズ・表示・途中印刷設定",
       showLocal: "補助行（日本語・現地語地名）をラベルに含める",
       autoFit: "文字のはみ出しを自動縮小する（Auto-fit）",
@@ -1178,6 +1181,7 @@
       cancelEditBtn: "Cancel",
       clearBtn: "Clear All",
       resetFormBtn: "Clear Form",
+      resetSettingsBtn: "Reset",
       sec3: "3. Paper Size, Layout & Start Skip",
       showLocal: "Include optional local-script line on labels",
       autoFit: "Auto-shrink overflowing text (Auto-fit)",
@@ -1355,6 +1359,7 @@
     document.getElementById("t-qty-label").textContent = t.qtyLabel;
     document.getElementById("t-clear-btn").textContent = t.clearBtn;
     document.getElementById("t-reset-form-btn").textContent = t.resetFormBtn;
+    document.getElementById("t-reset-settings-btn").textContent = t.resetSettingsBtn;
     document.getElementById("t-sec3").textContent = t.sec3;
     document.getElementById("t-show-local").textContent = t.showLocal;
     document.getElementById("t-auto-fit").textContent = t.autoFit;
@@ -1432,6 +1437,32 @@
   }
 
   function onSettingsChange() {
+    saveSettings();
+    renderAll();
+  }
+
+  function resetSettingsToDefault() {
+    const paperKey = "a4";
+    const paper = PAPERS[paperKey];
+    document.getElementById("paper-size").value = paperKey;
+    document.getElementById("skip-cells").value = 0;
+    document.getElementById("date-fmt").value = "roman_comma";
+    document.getElementById("coord-fmt").value = "dec3";
+    document.getElementById("alt-fmt").value = "inline";
+    document.getElementById("border-opt").value = "0.25mm solid #000";
+    document.getElementById("lbl-w").value = 22;
+    document.getElementById("lbl-h").value = 11.5;
+    document.getElementById("font-sz").value = 4.0;
+    document.getElementById("lbl-gap").value = 1.2;
+    document.getElementById("page-pad").value = paper.defaultPad;
+    document.getElementById("font-preset").value = "tinos_biz";
+    document.getElementById("show-local").checked = true;
+    document.getElementById("auto-fit").checked = true;
+    document.getElementById("strip-macrons").checked = true;
+    document.getElementById("auto-local-cjk").checked = true;
+
+    applyPaperStyle();
+    applyFontPreset();
     saveSettings();
     renderAll();
   }
